@@ -569,6 +569,7 @@ async function applyWatermark(base64, mediaType) {
       canvas.width = productImg.naturalWidth; canvas.height = productImg.naturalHeight;
       const ctx = canvas.getContext('2d');
       ctx.drawImage(productImg, 0, 0);
+           applySmooth(ctx, canvas.width, canvas.height);
            applySaturation(ctx, canvas.width, canvas.height);
            applyLight(ctx, canvas.width, canvas.height);
       const wmAspect = watermarkImg.naturalWidth / watermarkImg.naturalHeight;
@@ -975,6 +976,68 @@ function showToast(msg) {
       let savedLight = null;
       try { savedLight = localStorage.getItem('pocaLight'); } catch (e) {}
       setLight(savedLight || 0);
+    </script>
+       <div class="crop-controls">
+      <label>Glad <span id="smoothLabel"></span></label>
+      <input type="range" id="smoothSlider" min="0" max="100" step="5" oninput="setSmooth(this.value)">
+    </div>
+    <script>
+      // Maakt korrel en drukpatroon gladder, maar laat duidelijke randen (ogen, haar) staan
+      function applySmooth(ctx, w, h) {
+        if (!window.smoothValue) return;
+        const image = ctx.getImageData(0, 0, w, h), d = image.data, src = new Uint8ClampedArray(d);
+        const R = 3, sigma = 4 + window.smoothValue * 0.3;
+        const range = Float32Array.from({ length: 766 }, (_, i) => Math.exp(-(i * i) / (18 * sigma * sigma)));
+        const near = [];
+        for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) near.push([x, y, Math.exp(-(x * x + y * y) / 8)]);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4, r = src[i], g = src[i + 1], b = src[i + 2];
+          if (!src[i + 3]) continue;
+          let sr = 0, sg = 0, sb = 0, sw = 0;
+          for (let n = 0; n < near.length; n++) {
+            const nx = x + near[n][0], ny = y + near[n][1];
+            if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+            const j = (ny * w + nx) * 4;
+            if (!src[j + 3]) continue;
+            const k = near[n][2] * range[Math.abs(src[j] - r) + Math.abs(src[j + 1] - g) + Math.abs(src[j + 2] - b)];
+            sr += k * src[j]; sg += k * src[j + 1]; sb += k * src[j + 2]; sw += k;
+          }
+          d[i] = sr / sw; d[i + 1] = sg / sw; d[i + 2] = sb / sw;
+        }
+        ctx.putImageData(image, 0, 0);
+      }
+      // Voorbeeld: ligt over de foto en wordt ververst zodra je stopt met slepen
+      const smoothPreview = document.createElement('canvas');
+      smoothPreview.width = CARD_W; smoothPreview.height = CARD_H;
+      smoothPreview.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none';
+      document.getElementById('cropContainer').appendChild(smoothPreview);
+      let smoothTimer;
+      function refreshSmooth() {
+        clearTimeout(smoothTimer);
+        smoothPreview.style.display = 'none';
+        if (!window.smoothValue) return;
+        smoothTimer = setTimeout(() => {
+          const img = document.getElementById('cropImg'), cw = document.getElementById('cropContainer').clientWidth;
+          if (!cw || !img.naturalWidth) return;
+          const f = CARD_W / cw, ctx = smoothPreview.getContext('2d');
+          ctx.clearRect(0, 0, CARD_W, CARD_H);
+          ctx.drawImage(img, parseFloat(img.style.left) * f, parseFloat(img.style.top) * f, parseFloat(img.style.width) * f, parseFloat(img.style.height) * f);
+          applySmooth(ctx, CARD_W, CARD_H);
+          smoothPreview.style.filter = img.style.filter;
+          smoothPreview.style.display = 'block';
+        }, 200);
+      }
+      new MutationObserver(refreshSmooth).observe(document.getElementById('cropImg'), { attributes: true });
+      function setSmooth(v) {
+        window.smoothValue = Number(v);
+        document.getElementById('smoothSlider').value = v;
+        document.getElementById('smoothLabel').textContent = v;
+        try { localStorage.setItem('pocaSmooth', v); } catch (e) {}
+        refreshSmooth();
+      }
+      let savedSmooth = null;
+      try { savedSmooth = localStorage.getItem('pocaSmooth'); } catch (e) {}
+      setSmooth(savedSmooth || 0);
     </script>
     <div class="crop-actions">
       <button class="crop-cancel-btn" onclick="closeCropModal()">Annuleer</button>
