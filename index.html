@@ -570,6 +570,7 @@ async function applyWatermark(base64, mediaType) {
       const ctx = canvas.getContext('2d');
       ctx.drawImage(productImg, 0, 0);
            applySaturation(ctx, canvas.width, canvas.height);
+           applyLight(ctx, canvas.width, canvas.height);
       const wmAspect = watermarkImg.naturalWidth / watermarkImg.naturalHeight;
       const wmW = canvas.width, wmH = wmW / wmAspect;
       ctx.drawImage(watermarkImg, 0, canvas.height - wmH, wmW, wmH);
@@ -935,6 +936,45 @@ function showToast(msg) {
       let savedSat = null;
       try { savedSat = localStorage.getItem('pocaSaturation'); } catch (e) {}
       setSaturation(savedSat || 100);
+    </script>
+       <div class="crop-controls">
+      <label>Licht <span id="lightLabel"></span></label>
+      <input type="range" id="lightSlider" min="-100" max="0" step="5" oninput="setLight(this.value)">
+    </div>
+    <svg width="0" height="0" style="position:absolute">
+      <filter id="lightFilter" color-interpolation-filters="sRGB">
+        <feComponentTransfer>
+          <feFuncR type="table" class="lightCurve"/>
+          <feFuncG type="table" class="lightCurve"/>
+          <feFuncB type="table" class="lightCurve"/>
+        </feComponentTransfer>
+      </filter>
+    </svg>
+    <script>
+      // Maakt lichte tinten donkerder; diepe schaduwen en puur wit blijven vrijwel gelijk
+      function lightCurve(x) {
+        return x + (window.lightValue / 100) * x * x * (1 - x);
+      }
+      function setLight(v) {
+        window.lightValue = Number(v);
+        document.getElementById('lightSlider').value = v;
+        document.getElementById('lightLabel').textContent = v;
+        const table = Array.from({ length: 65 }, (_, i) => lightCurve(i / 64).toFixed(4)).join(' ');
+        document.querySelectorAll('.lightCurve').forEach(f => f.setAttribute('tableValues', table));
+        document.getElementById('cropContainer').style.filter = window.lightValue ? 'url(#lightFilter)' : '';
+        try { localStorage.setItem('pocaLight', v); } catch (e) {}
+      }
+      function applyLight(ctx, w, h) {
+        if (!window.lightValue) return;
+        const image = ctx.getImageData(0, 0, w, h), d = image.data;
+        for (let i = 0; i < d.length; i++) {
+          if (i % 4 !== 3) d[i] = lightCurve(d[i] / 255) * 255;
+        }
+        ctx.putImageData(image, 0, 0);
+      }
+      let savedLight = null;
+      try { savedLight = localStorage.getItem('pocaLight'); } catch (e) {}
+      setLight(savedLight || 0);
     </script>
     <div class="crop-actions">
       <button class="crop-cancel-btn" onclick="closeCropModal()">Annuleer</button>
