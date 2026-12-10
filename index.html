@@ -91,7 +91,7 @@
   .processing-label { font-size: 13px; color: #888; text-align: center; margin: 8px 0; }
   .match-img { width: 36px; height: 36px; object-fit: cover; border-radius: 6px; border: 1px solid #eee; flex-shrink: 0; }
   .crop-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 1rem; }
-  .crop-modal { background: #fff; border-radius: 20px; padding: 1.5rem; width: 100%; max-width: 420px; }
+  .crop-modal { background: #fff; border-radius: 20px; padding: 1.5rem; width: 100%; max-width: clamp(280px, calc((100vh - 340px) * 0.63 + 48px), 420px); max-height: 100%; overflow-y: auto; }
   .crop-modal h3 { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
   .crop-modal p { font-size: 13px; color: #888; margin-bottom: 1rem; }
   .crop-container { position: relative; width: 100%; aspect-ratio: 661/1051; border-radius: 8.03% / 5.05%; overflow: hidden; background: #f5f5f5; cursor: grab; touch-action: none; }
@@ -316,7 +316,7 @@ function renderResults() {
     const npf = r.newProductForm || (r.newProductForm = { title: '', artist: '', member: '', location: '', handle: '', price: '3.00', stock: '1', draft: true });
     const newProductPanel = '<div class="new-product-panel' + (r.showingNewProduct ? ' open' : '') + '" id="new-product-' + ri + '">' +
       '<div id="biasroom-matches-' + ri + '" style="margin-bottom:12px;display:none">' + '<p style="font-size:11px;color:#bbb;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Biasroom matches</p>' + '<div id="biasroom-list-' + ri + '" style="display:flex;flex-direction:column;gap:6px"></div></div>' + '<label>Product name</label><input type="text" id="new-title-' + ri + '" placeholder="e.g. GOLDEN HOUR PART 1 TOKTOQ POCA ALBUM" value="' + escAttr(npf.title) + '" oninput="saveNewProductField(' + ri + ',\'title\',this.value)">' +
-      '<label>Artist</label><input type="text" id="new-artist-' + ri + '" placeholder="e.g. ATEEZ" value="' + escAttr(npf.artist) + '" oninput="saveNewProductField(' + ri + ',\'artist\',this.value)">' +
+      '<label>Artist</label><input type="text" id="new-artist-' + ri + '" placeholder="e.g. ATEEZ" value="' + escAttr(npf.artist) + '" oninput="saveNewProductField(' + ri + ',\'artist\',this.value); fetchLocation(' + ri + ')">' +
       '<label>Member</label><input type="text" id="new-member-' + ri + '" placeholder="e.g. HONGJOONG" value="' + escAttr(npf.member) + '" oninput="saveNewProductField(' + ri + ',\'member\',this.value); fetchLocation(' + ri + ')">' +
       '<label>Location</label><input type="text" id="new-location-' + ri + '" placeholder="Wordt automatisch ingevuld..." value="' + escAttr(npf.location) + '" oninput="saveNewProductField(' + ri + ',\'location\',this.value)">' +
       '<label>Handle</label><input type="text" id="new-handle-' + ri + '" placeholder="Wordt automatisch ingevuld..." value="' + escAttr(npf.handle) + '" oninput="saveNewProductField(' + ri + ',\'handle\',this.value)">' +
@@ -325,6 +325,9 @@ function renderResults() {
       '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">' +
       '<input type="checkbox" id="new-draft-' + ri + '"' + (npf.draft ? ' checked' : '') + ' onchange="saveNewProductField(' + ri + ',\'draft\',this.checked)">' +
       '<label style="margin:0;font-size:13px;color:#555">Als draft opslaan</label></div>' +
+           '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">' +
+      '<input type="checkbox" id="new-preorder-' + ri + '" style="width:auto;margin:0"' + (npf.preorder ? ' checked' : '') + ' onchange="saveNewProductField(' + ri + ',\'preorder\',this.checked)">' +
+      '<label for="new-preorder-' + ri + '" style="margin:0;font-size:13px;color:#555">Pre-order</label></div>' +
       '<button class="create-btn" onclick="createProduct(' + ri + ')">Create product in Shopify</button>' +
       '<div id="new-product-msg-' + ri + '"></div></div>';
     const altsHtml = r.alternatives && r.alternatives.length ? (
@@ -489,6 +492,7 @@ async function confirmCrop() {
         artists.forEach(a => { counts[a] = (counts[a] || 0) + 1; });
         artistField.value = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
         saveNewProductField(ri, 'artist', artistField.value);
+               fetchLocation(ri);
       }
     }
   }
@@ -535,6 +539,7 @@ window.selectBiasroomMatch = function(ri, idx) {
   if (titleField) { titleField.value = el.dataset.name; saveNewProductField(ri, 'title', el.dataset.name); }
   if (memberField) { memberField.value = el.dataset.member; saveNewProductField(ri, 'member', el.dataset.member); fetchLocation(ri); }
   if (artistField) { artistField.value = el.dataset.group; saveNewProductField(ri, 'artist', el.dataset.group); }
+   fetchLocation(ri);
 };
 window.showBiasroomPreview = function(url) {
   const overlay = document.createElement('div');
@@ -714,6 +719,7 @@ window.createProduct = async function(ri) {
     if (artist) metafields.push({ namespace: 'custom', key: 'artist', value: artist, type: 'single_line_text_field' });
     if (member) metafields.push({ namespace: 'custom', key: 'member', value: member, type: 'single_line_text_field' });
     if (location) metafields.push({ namespace: 'custom', key: 'location', value: location, type: 'single_line_text_field' });
+       if (document.getElementById('new-preorder-' + ri).checked) metafields.push({ namespace: 'custom', key: 'pre_order', value: 'yes', type: 'single_line_text_field' });
     const productResp = await fetch(PROXY + '/shopify/products.json', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
