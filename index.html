@@ -569,6 +569,7 @@ async function applyWatermark(base64, mediaType) {
       canvas.width = productImg.naturalWidth; canvas.height = productImg.naturalHeight;
       const ctx = canvas.getContext('2d');
       ctx.drawImage(productImg, 0, 0);
+           applySaturation(ctx, canvas.width, canvas.height);
       const wmAspect = watermarkImg.naturalWidth / watermarkImg.naturalHeight;
       const wmW = canvas.width, wmH = wmW / wmAspect;
       ctx.drawImage(watermarkImg, 0, canvas.height - wmH, wmW, wmH);
@@ -907,6 +908,34 @@ function showToast(msg) {
       <input type="range" id="cropZoom" min="100" max="300" value="100" step="1" oninput="updateCrop()">
       <button onclick="adjustZoom(1)" style="background:#f5f5f5;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:16px;line-height:1">+</button>
     </div>
+       <div class="crop-controls">
+      <label>Kleur <span id="satLabel"></span></label>
+      <input type="range" id="satSlider" min="50" max="100" step="1" oninput="setSaturation(this.value)">
+    </div>
+    <script>
+      function setSaturation(v) {
+        window.satValue = Number(v);
+        document.getElementById('satSlider').value = v;
+        document.getElementById('satLabel').textContent = v + '%';
+        document.getElementById('cropImg').style.filter = 'saturate(' + v + '%)';
+        try { localStorage.setItem('pocaSaturation', v); } catch (e) {}
+      }
+      function applySaturation(ctx, w, h) {
+        const s = window.satValue / 100;
+        if (s === 1) return;
+        const image = ctx.getImageData(0, 0, w, h), d = image.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const grey = 0.213 * d[i] + 0.715 * d[i + 1] + 0.072 * d[i + 2];
+          d[i] = grey + s * (d[i] - grey);
+          d[i + 1] = grey + s * (d[i + 1] - grey);
+          d[i + 2] = grey + s * (d[i + 2] - grey);
+        }
+        ctx.putImageData(image, 0, 0);
+      }
+      let savedSat = null;
+      try { savedSat = localStorage.getItem('pocaSaturation'); } catch (e) {}
+      setSaturation(savedSat || 100);
+    </script>
     <div class="crop-actions">
       <button class="crop-cancel-btn" onclick="closeCropModal()">Annuleer</button>
       <button class="crop-cancel-btn" id="cropEnhanceBtn" onclick="enhanceCrop()" style="background:#fff3e0;color:#e65100">✨ Enhance</button>
