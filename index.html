@@ -715,6 +715,7 @@ window.createProduct = async function(ri) {
     const tagsArr = ['Photocards'];
     if (artist) tagsArr.push(toTitleCase(artist));
     if (member) tagsArr.push(toTitleCase(member));
+       if (document.getElementById('new-preorder-' + ri).checked) tagsArr.push('pre-order');
     const metafields = [];
     if (artist) metafields.push({ namespace: 'custom', key: 'artist', value: artist, type: 'single_line_text_field' });
     if (member) metafields.push({ namespace: 'custom', key: 'member', value: member, type: 'single_line_text_field' });
