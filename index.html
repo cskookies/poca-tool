@@ -274,6 +274,7 @@ async function startBatch() {
   document.getElementById('results').innerHTML = '';
   document.getElementById('saveAllBtn').style.display = 'none';
   matchResults = [];
+  enhanceQueue.splice(0).forEach(j => j.resolve(false)); // oude achtergrond-enhances van vorige run weggooien
   for (let i = 0; i < files.length; i++) {
     setDot(i, 'processing');
     updateProgress(i, files.length);
@@ -292,6 +293,7 @@ async function startBatch() {
         selectedInventoryItemId: best ? best.inventory_item_id : null,
         newProductForm: { title: '', artist: '', member: '', location: '', handle: '', price: '3.00', stock: '1', draft: true }
       });
+      queueAutoEnhance(matchResults[matchResults.length - 1]); // Enhance in de achtergrond, blokkeert de Shopify-matching niet
       setDot(i, best ? 'done' : 'error');
     } catch(e) {
       const url = URL.createObjectURL(files[i]);
@@ -408,6 +410,7 @@ function renderResults() {
     }
     container.appendChild(card);
   });
+  matchResults.forEach((r, ri) => { if (r.biasroomLoading || r.biasroomMatches || r.biasroomError) renderBiasroomList(ri); });
 }
 const CARD_W = 661, CARD_H = 1051;
 let cropState = { ri: null, scale: 1, offsetX: 0, offsetY: 0, dragging: false, lastX: 0, lastY: 0 };
@@ -437,6 +440,8 @@ function openCropModal(ri) {
   document.getElementById('cropModal').style.display = 'flex';
   document.getElementById('enhanceRow').style.display = 'none';
   setupCropDrag();
+  syncCropEnhance(ri);
+  renderBiasroomList(ri);
 }
 function closeCropModal() { document.getElementById('cropModal').style.display = 'none'; }
 function updateCrop() {
@@ -536,7 +541,11 @@ async function confirmCrop() {
       }
     }
   }
-  fetchBiasroomMatches(ri);
+  // Alleen opnieuw zoeken als de artiest veranderd is (of er nog niets gezocht is); anders de resultaten van de klik meenemen
+  const confirmedArtist = (document.getElementById('new-artist-' + ri)?.value || '').trim();
+  const haveSearch = r.biasroomLoading || r.biasroomMatches;
+  if (!haveSearch || (r.biasroomSelected == null && confirmedArtist.toUpperCase() !== (r.biasroomArtist || '').toUpperCase())) fetchBiasroomMatches(ri);
+  else renderBiasroomList(ri);
 }
 const biasroomArtistTimers = {};
 window.rerunBiasroomForArtist = function(ri) {
@@ -546,35 +555,72 @@ window.rerunBiasroomForArtist = function(ri) {
     if (box && box.style.display !== 'none') fetchBiasroomMatches(ri);
   }, 500);
 };
- async function fetchBiasroomMatches(ri) {
+// Artiest voor de eerste Biasroom-zoekopdracht (bij klik op Nieuw product): zelfde keuze als confirmCrop straks invult
+function biasroomArtistGuess(ri) {
   const r = matchResults[ri];
-  const matchesDiv = document.getElementById('biasroom-matches-' + ri);
-  const listDiv = document.getElementById('biasroom-list-' + ri);
-  if (!matchesDiv || !listDiv) return;
-  matchesDiv.style.display = 'block';
-  listDiv.innerHTML = '<p style="font-size:12px;color:#aaa">Zoeken...</p>';
+  const field = (document.getElementById('new-artist-' + ri)?.value || '').trim();
+  if (field) return field;
+  const sessionGroup = document.getElementById('sessionGroupSelect')?.value;
+  if (sessionGroup) return sessionGroup;
+  const artists = [r.best, ...(r.alternatives || [])].filter(Boolean).map(m => m.artist).filter(Boolean);
+  if (!artists.length) return '';
+  const counts = {};
+  artists.forEach(a => { counts[a] = (counts[a] || 0) + 1; });
+  return Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+}
+ async function fetchBiasroomMatches(ri, artistOverride) {
+  const r = matchResults[ri];
+  if (!r) return;
+  const artist = (artistOverride != null ? artistOverride : (document.getElementById('new-artist-' + ri)?.value || '')).trim();
+  const token = r.biasroomToken = (r.biasroomToken || 0) + 1;
+  r.biasroomArtist = artist; r.biasroomMatches = null; r.biasroomError = null; r.biasroomSelected = null; r.biasroomLoading = true;
+  renderBiasroomList(ri);
   try {
     const resp = await fetch(PROXY + '/match-photocard', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image_base64: r.rawScanBase64 || r.base64, media_type: r.rawScanMediaType || r.mediaType, artist: (document.getElementById('new-artist-' + ri)?.value || '').trim() })
+      body: JSON.stringify({ image_base64: r.rawScanBase64 || r.base64, media_type: r.rawScanMediaType || r.mediaType, artist })
     });
     const data = await resp.json();
-    const matches = data.matches || [];
-    if (!matches.length) {
-      listDiv.innerHTML = '<p style="font-size:12px;color:#aaa">Geen matches gevonden</p>';
-      return;
-    }
-    listDiv.innerHTML = matches.slice(0, 3).map((m, idx) =>
-      '<div onclick="selectBiasroomMatch(' + ri + ',' + idx + ')" style="display:flex;align-items:center;gap:8px;padding:6px;border:1.5px solid #eee;border-radius:8px;cursor:pointer;background:#fff" id="br-match-' + ri + '-' + idx + '" data-name="' + m.name.replace(/"/g, '&quot;') + '" data-member="' + (m.member||'').replace(/"/g, '&quot;') + '" data-album="' + (m.album||'').replace(/"/g, '&quot;') + '" data-group="' + (m.group_name||'').replace(/"/g, '&quot;') + '">' +
-      '<img src="' + m.image_url + '" onclick="event.stopPropagation();showBiasroomPreview(\'' + m.image_url + '\')" style="width:44px;height:44px;object-fit:cover;border-radius:6px;flex-shrink:0;cursor:zoom-in" onerror="this.style.display=\'none\'">' +
-      '<div style="flex:1;min-width:0">' +
-      '<p style="font-size:12px;font-weight:600;color:#1a1a1a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + m.name + '</p>' +
-      '<p style="font-size:11px;color:#888">' + (m.member||'') + ' · ' + Math.round((m.similarity||0)*100) + '% match</p>' +
-      '</div></div>'
-    ).join('');
+    if (token !== r.biasroomToken) return; // er loopt al een nieuwere zoekopdracht
+    r.biasroomMatches = (data.matches || []).slice(0, 3);
   } catch(e) {
-    listDiv.innerHTML = '<p style="font-size:12px;color:#c62828">Fout: ' + e.message + '</p>';
+    if (token !== r.biasroomToken) return;
+    r.biasroomError = e.message;
+  }
+  r.biasroomLoading = false;
+  renderBiasroomList(ri);
+}
+function biasroomListHtml(ri, r, idPrefix) {
+  if (r.biasroomLoading) return '<p style="font-size:12px;color:#aaa;margin:0">Zoeken...</p>';
+  if (r.biasroomError) return '<p style="font-size:12px;color:#c62828;margin:0">Fout: ' + r.biasroomError + '</p>';
+  const matches = r.biasroomMatches || [];
+  if (!matches.length) return '<p style="font-size:12px;color:#aaa;margin:0">Geen matches gevonden</p>';
+  return matches.map((m, idx) =>
+    '<div onclick="selectBiasroomMatch(' + ri + ',' + idx + ')" style="display:flex;align-items:center;gap:8px;padding:6px;border:1.5px solid ' + (r.biasroomSelected === idx ? '#7c3aed' : '#eee') + ';border-radius:8px;cursor:pointer;background:#fff" id="' + idPrefix + ri + '-' + idx + '" data-name="' + m.name.replace(/"/g, '&quot;') + '" data-member="' + (m.member||'').replace(/"/g, '&quot;') + '" data-album="' + (m.album||'').replace(/"/g, '&quot;') + '" data-group="' + (m.group_name||'').replace(/"/g, '&quot;') + '">' +
+    '<img src="' + m.image_url + '" onclick="event.stopPropagation();showBiasroomPreview(\'' + m.image_url + '\')" style="width:44px;height:44px;object-fit:cover;border-radius:6px;flex-shrink:0;cursor:zoom-in" onerror="this.style.display=\'none\'">' +
+    '<div style="flex:1;min-width:0">' +
+    '<p style="font-size:12px;font-weight:600;color:#1a1a1a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0">' + m.name + '</p>' +
+    '<p style="font-size:11px;color:#888;margin:0">' + (m.member||'') + ' · ' + Math.round((m.similarity||0)*100) + '% match</p>' +
+    '</div></div>'
+  ).join('');
+}
+// Toont de opgeslagen Biasroom-resultaten in het Nieuw product-paneel én in het bijsnijdvenster
+function renderBiasroomList(ri) {
+  const r = matchResults[ri];
+  if (!r) return;
+  const has = r.biasroomLoading || r.biasroomMatches || r.biasroomError;
+  const matchesDiv = document.getElementById('biasroom-matches-' + ri);
+  const listDiv = document.getElementById('biasroom-list-' + ri);
+  if (matchesDiv && listDiv && has) {
+    matchesDiv.style.display = 'block';
+    listDiv.innerHTML = biasroomListHtml(ri, r, 'br-match-');
+  }
+  const cropBox = document.getElementById('cropBiasroom');
+  const cropList = document.getElementById('cropBiasroomList');
+  if (cropBox && cropList && cropState.ri === ri) {
+    cropBox.style.display = has ? 'block' : 'none';
+    cropList.innerHTML = has ? biasroomListHtml(ri, r, 'crop-br-match-') : '';
   }
 }
 // Biasroom-titel -> Poca Cafe-stijl (regels: Notion "Biasroom-titel omzetten naar Poca Cafe-stijl")
@@ -624,10 +670,11 @@ function biasroomToPocaTitle(name, group, member) {
   return t.replace(/_/g, ' ').replace(/\s+/g, ' ').replace(/^[\s:-]+|[\s:-]+$/g, '').trim();
 }
 window.selectBiasroomMatch = function(ri, idx) {
-  const el = document.getElementById('br-match-' + ri + '-' + idx);
+  const el = document.getElementById('br-match-' + ri + '-' + idx) || document.getElementById('crop-br-match-' + ri + '-' + idx);
   if (!el) return;
-  document.querySelectorAll('[id^="br-match-' + ri + '-"]').forEach(e => e.style.borderColor = '#eee');
-  el.style.borderColor = '#7c3aed';
+  matchResults[ri].biasroomSelected = idx;
+  document.querySelectorAll('[id^="br-match-' + ri + '-"], [id^="crop-br-match-' + ri + '-"]').forEach(e => e.style.borderColor = '#eee');
+  ['br-match-', 'crop-br-match-'].forEach(p => { const e = document.getElementById(p + ri + '-' + idx); if (e) e.style.borderColor = '#7c3aed'; });
   const titleField = document.getElementById('new-title-' + ri);
   const memberField = document.getElementById('new-member-' + ri);
   const artistField = document.getElementById('new-artist-' + ri);
@@ -654,8 +701,9 @@ window.toggleNewProduct = function(ri) {
   const panel = document.getElementById('new-product-' + ri);
   if (!panel) return;
   if (!panel.classList.contains('open')) {
-    fetchBiasroomMatches(ri);
     openCropModal(ri);
+    const r = matchResults[ri], artist = biasroomArtistGuess(ri);
+    if (!(r.biasroomLoading || r.biasroomMatches) || artist.toUpperCase() !== (r.biasroomArtist || '').toUpperCase()) fetchBiasroomMatches(ri, artist);
     return;
   }
   panel.classList.toggle('open');
@@ -695,11 +743,21 @@ window.enhanceCrop = async function() {
   const btn = document.getElementById('cropEnhanceBtn');
   const r = matchResults[ri];
   if (r.enhanced) {
-    r.enhanced = false;
+    r.enhanced = false; r.enhanceDeclined = true;
     r.base64 = r.originalBase64; r.mediaType = r.originalMediaType;
+    if (!r.cropped && r.originalUrl) r.url = r.originalUrl;
     document.getElementById('cropImg').src = r.originalUrl || r.url;
     document.getElementById('enhanceRow').style.display = 'none';
     btn.textContent = '✨ Enhance'; return;
+  }
+  if (!r.enhancedBase64 && r.enhancePromise) {
+    // Achtergrond-Enhance loopt nog: daarop wachten, geen tweede aanroep
+    btn.textContent = '⏳ Bezig...'; btn.disabled = true;
+    prioritizeEnhance(r);
+    await r.enhancePromise;
+    btn.disabled = false; btn.textContent = '✨ Enhance';
+    if (cropState.ri !== ri) return;
+    if (r.enhanced) { btn.textContent = '↩ Origineel'; return; }
   }
   if (r.enhancedBase64) {
     r.enhanced = true;
@@ -739,6 +797,83 @@ window.enhanceCrop = async function() {
     alert('Enhancement mislukt: ' + e.message);
   }
 };
+// Auto-Enhance: bij Start matching elke scan in de achtergrond enhancen (max ENHANCE_CONCURRENCY tegelijk)
+const ENHANCE_CONCURRENCY = 2;
+const enhanceQueue = [];
+let enhanceActive = 0;
+function queueAutoEnhance(r) {
+  if (!r || !r.base64 || r.enhancePromise) return;
+  const job = { r, b64: r.base64, type: r.mediaType, url: r.url };
+  r.enhancePromise = new Promise(resolve => { job.resolve = resolve; });
+  enhanceQueue.push(job);
+  runEnhanceQueue();
+}
+function prioritizeEnhance(r) {
+  const i = enhanceQueue.findIndex(j => j.r === r);
+  if (i > 0) enhanceQueue.unshift(enhanceQueue.splice(i, 1)[0]);
+}
+function runEnhanceQueue() {
+  while (enhanceActive < ENHANCE_CONCURRENCY && enhanceQueue.length) {
+    const job = enhanceQueue.shift();
+    enhanceActive++;
+    fetch(PROXY + '/enhance', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image_base64: job.b64, media_type: job.type })
+    }).then(resp => resp.json()).then(data => {
+      if (data.error || !data.enhanced_base64) throw new Error(data.error || 'geen resultaat');
+      const r = job.r;
+      // Niet meer bruikbaar als de scan intussen is bijgesneden of al handmatig ge-enhanced
+      if (r.cropped || r.enhanced || r.enhancedBase64 || r.base64 !== job.b64) return false;
+      r.enhancedBase64 = data.enhanced_base64;
+      r.originalBase64 = job.b64; r.originalMediaType = job.type; r.originalUrl = job.url;
+      return true;
+    }).catch(() => false).then(ok => {
+      enhanceActive--;
+      job.resolve(ok);
+      runEnhanceQueue();
+    });
+  }
+}
+// Bij openen bijsnijdvenster: knop en Enhance-slider kloppend maken, en Enhance-versie meteen tonen als die klaar is
+function syncCropEnhance(ri) {
+  const r = matchResults[ri];
+  const btn = document.getElementById('cropEnhanceBtn');
+  if (!r || !btn) return;
+  btn.textContent = r.enhanced ? '↩ Origineel' : '✨ Enhance'; btn.disabled = false;
+  if (r.cropped) return;
+  if (r.enhanced) {
+    document.getElementById('enhanceRow').style.display = 'flex';
+    applyEnhanceBlend(true);
+    return;
+  }
+  if (r.enhanceDeclined) return;
+  if (r.enhancedBase64) { applyAutoEnhance(ri); return; }
+  if (r.enhancePromise) {
+    prioritizeEnhance(r);
+    r.enhancePromise.then(ok => { if (ok) applyAutoEnhance(ri); });
+  }
+}
+function applyAutoEnhance(ri) {
+  const r = matchResults[ri];
+  if (!r || cropState.ri !== ri || document.getElementById('cropModal').style.display === 'none') return;
+  if (r.enhanced || r.cropped || r.enhanceDeclined || !r.enhancedBase64) return;
+  r.enhanced = true; // r.base64 blijft de originele scan (Shopify-matching); bijsnijden pakt het getoonde plaatje
+  r.url = 'data:image/png;base64,' + r.enhancedBase64;
+  const img = document.getElementById('cropImg');
+  img.onload = () => {
+    const container = document.getElementById('cropContainer');
+    const minScale = Math.max(container.clientWidth / img.naturalWidth, container.clientHeight / img.naturalHeight);
+    const minPct = Math.round(minScale * 100);
+    document.getElementById('cropZoom').min = minPct;
+    document.getElementById('cropZoom').value = minPct;
+    cropState.scale = minScale; cropState.offsetX = 0; cropState.offsetY = 0; updateCrop();
+  };
+  img.src = r.url;
+  document.getElementById('enhanceRow').style.display = 'flex';
+  if (window.enhanceValue < 100) applyEnhanceBlend(true);
+  const btn = document.getElementById('cropEnhanceBtn');
+  btn.textContent = '↩ Origineel'; btn.disabled = false;
+}
 window.fetchLocation = async function(ri) {
   const memberField = document.getElementById('new-member-' + ri);
   const member = memberField.value.trim();
@@ -1027,6 +1162,10 @@ function showToast(msg) {
     <p>Sleep om te positioneren, zoom in/uit met de slider</p>
     <div class="crop-container" id="cropContainer">
       <img id="cropImg" src="" alt="">
+    </div>
+    <div id="cropBiasroom" style="display:none;margin-top:12px">
+      <p style="font-size:11px;color:#bbb;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Biasroom matches</p>
+      <div id="cropBiasroomList" style="display:flex;flex-direction:column;gap:6px"></div>
     </div>
     <div class="crop-controls">
       <label>Zoom</label>
