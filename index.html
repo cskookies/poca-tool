@@ -316,7 +316,7 @@ function renderResults() {
     const npf = r.newProductForm || (r.newProductForm = { title: '', artist: '', member: '', location: '', handle: '', price: '3.00', stock: '1', draft: true });
     const newProductPanel = '<div class="new-product-panel' + (r.showingNewProduct ? ' open' : '') + '" id="new-product-' + ri + '">' +
       '<div id="biasroom-matches-' + ri + '" style="margin-bottom:12px;display:none">' + '<p style="font-size:11px;color:#bbb;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Biasroom matches</p>' + '<div id="biasroom-list-' + ri + '" style="display:flex;flex-direction:column;gap:6px"></div></div>' + '<label>Product name</label><input type="text" id="new-title-' + ri + '" placeholder="e.g. GOLDEN HOUR PART 1 TOKTOQ POCA ALBUM" value="' + escAttr(npf.title) + '" oninput="saveNewProductField(' + ri + ',\'title\',this.value)">' +
-      '<label>Artist</label><input type="text" id="new-artist-' + ri + '" placeholder="e.g. ATEEZ" value="' + escAttr(npf.artist) + '" oninput="saveNewProductField(' + ri + ',\'artist\',this.value); fetchLocation(' + ri + ')">' +
+      '<label>Artist</label><input type="text" id="new-artist-' + ri + '" placeholder="e.g. ATEEZ" value="' + escAttr(npf.artist) + '" oninput="saveNewProductField(' + ri + ',\'artist\',this.value); fetchLocation(' + ri + '); rerunBiasroomForArtist(' + ri + ')">' +
       '<label>Member</label><input type="text" id="new-member-' + ri + '" placeholder="e.g. HONGJOONG" value="' + escAttr(npf.member) + '" oninput="saveNewProductField(' + ri + ',\'member\',this.value); fetchLocation(' + ri + ')">' +
       '<label>Location</label><input type="text" id="new-location-' + ri + '" placeholder="Wordt automatisch ingevuld..." value="' + escAttr(npf.location) + '" oninput="saveNewProductField(' + ri + ',\'location\',this.value)">' +
       '<label>Handle</label><input type="text" id="new-handle-' + ri + '" placeholder="Wordt automatisch ingevuld..." value="' + escAttr(npf.handle) + '" oninput="saveNewProductField(' + ri + ',\'handle\',this.value)">' +
@@ -471,7 +471,6 @@ async function confirmCrop() {
   const scanImg = document.getElementById('scan-img-' + ri);
   if (scanImg) scanImg.src = dataUrl;
   closeCropModal();
- fetchBiasroomMatches(ri);
   const panel = document.getElementById('new-product-' + ri);
   if (panel && !panel.classList.contains('open')) {
     panel.classList.add('open');
@@ -497,7 +496,16 @@ async function confirmCrop() {
       }
     }
   }
+  fetchBiasroomMatches(ri);
 }
+const biasroomArtistTimers = {};
+window.rerunBiasroomForArtist = function(ri) {
+  clearTimeout(biasroomArtistTimers[ri]);
+  biasroomArtistTimers[ri] = setTimeout(() => {
+    const box = document.getElementById('biasroom-matches-' + ri);
+    if (box && box.style.display !== 'none') fetchBiasroomMatches(ri);
+  }, 500);
+};
  async function fetchBiasroomMatches(ri) {
   const r = matchResults[ri];
   const matchesDiv = document.getElementById('biasroom-matches-' + ri);
@@ -529,6 +537,52 @@ async function confirmCrop() {
     listDiv.innerHTML = '<p style="font-size:12px;color:#c62828">Fout: ' + e.message + '</p>';
   }
 }
+// Biasroom-titel -> Poca Cafe-stijl (regels: Notion "Biasroom-titel omzetten naar Poca Cafe-stijl")
+function biasroomPrefixMembers(name, group) {
+  const parts = String(name || '').toUpperCase().split(' - ');
+  if (parts.length > 1 && group && parts[0].trim() === String(group).toUpperCase().trim()) parts.shift();
+  return parts.length > 1 ? parts[0].split(/\s*(?:&|,)\s*/).map(s => s.trim()).filter(Boolean) : [];
+}
+function biasroomToPocaTitle(name, group, member) {
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let parts = String(name || '').toUpperCase().split(' - ');
+  if (parts.length > 1 && group && parts[0].trim() === String(group).toUpperCase().trim()) parts.shift();
+  const prefixMembers = parts.length > 1 ? parts.shift().split(/\s*(?:&|,)\s*/) : [];
+  let t = ' ' + parts.join(' - ') + ' ';
+  const isGroupCard = String(member || '').toUpperCase().trim() === 'GROUP';
+  // ledennamen
+  prefixMembers.concat(isGroupCard ? [] : [String(member || '')]).map(m => m.toUpperCase().trim()).filter(Boolean)
+    .forEach(m => { t = t.replace(new RegExp(' ' + esc(m) + '(?= )', 'g'), ' '); });
+  // alles tussen haakjes, POB, ROUND N, FANSIGN
+  t = t.replace(/\([^)]*\)/g, ' ').replace(/ PRE-ORDER BENEFIT(?= )/g, ' ').replace(/ POB(?= )/g, ' ')
+       .replace(/ ROUND \d+(?= )/g, ' ').replace(/ FANSIGN(?= )/g, ' ');
+  // beschermde woorden
+  t = t.replace(/ POCA ALBUM(?= )/g, ' POCA_ALBUM').replace(/ META ALBUM(?= )/g, ' META_ALBUM').replace(/ FANS SHOP(?= )/g, ' FANS_SHOP');
+  t = t.replace(/ (?:ALBUM|PHOTOCARDS?|INCLUSION|SHOP)(?= )/g, ' ');
+  t = t.replace(/ UNIT(?= )/g, ' ');
+  if (isGroupCard) t = t.replace(/ GROUP(?= )/g, ' ');
+  // album : PART N
+  t = t.replace(/ PART\s*\.?\s*(\d+)(?= )/g, ' PART $1').replace(/\s*:\s*/g, ' : ').replace(/([^: ]) PART (\d+)(?= )/, '$1 : PART $2');
+  // versies
+  t = t.replace(/ VERSION \d+(?= )/g, ' ');
+  const isStore = /\b(?:MAKESTAR|WEVERSE GLOBAL|LINE MUSIC|FANS_SHOP|MUSICART|LUCKY DRAW)\b/.test(t) || /\b(?:POB|PRE-ORDER BENEFIT|FANSIGN)\b/.test(String(name || '').toUpperCase());
+  if (isStore) {
+    t = t.replace(/ DIGIPACK VERSION(?= )/g, ' DIGIPACK').replace(/(?: (?!DIGIPACK )[A-Z0-9_-]+)? VERSION(?= )/g, ' ');
+  } else {
+    let letter = '';
+    t = t.replace(/ ([A-Z]) VERSION(?= )/g, (m, l) => { if (!letter) letter = l; return ' '; });
+    if (letter) {
+      const i = t.lastIndexOf(' VERSION ');
+      t = i >= 0 ? t.slice(0, i + 8) + ' ' + letter + t.slice(i + 8) : t.replace(/\s*$/, ' VERSION ' + letter + ' ');
+    }
+  }
+  // LUCKY DRAW achteraan, GROUP UNIT ervoor bij groepskaart
+  const hasLucky = / LUCKY DRAW(?= )/.test(t);
+  t = t.replace(/ LUCKY DRAW(?= )/g, ' ');
+  if (isGroupCard) t += ' GROUP UNIT';
+  if (hasLucky) t += ' LUCKY DRAW';
+  return t.replace(/_/g, ' ').replace(/\s+/g, ' ').replace(/^[\s:-]+|[\s:-]+$/g, '').trim();
+}
 window.selectBiasroomMatch = function(ri, idx) {
   const el = document.getElementById('br-match-' + ri + '-' + idx);
   if (!el) return;
@@ -537,9 +591,10 @@ window.selectBiasroomMatch = function(ri, idx) {
   const titleField = document.getElementById('new-title-' + ri);
   const memberField = document.getElementById('new-member-' + ri);
   const artistField = document.getElementById('new-artist-' + ri);
-  if (titleField) { titleField.value = el.dataset.name; saveNewProductField(ri, 'title', el.dataset.name); }
+  const shopTitle = biasroomToPocaTitle(el.dataset.name, el.dataset.group, el.dataset.member);
+  if (titleField) { titleField.value = shopTitle; saveNewProductField(ri, 'title', shopTitle); }
   const brMember = (el.dataset.member || '').toUpperCase().trim();
-  const shopMember = brMember === 'GROUP' ? 'UNIT' : brMember === 'I.N' ? 'IN' : brMember === 'J-HOPE' ? 'JHOPE' : brMember;
+  const shopMember = (brMember === 'GROUP' || biasroomPrefixMembers(el.dataset.name, el.dataset.group).length > 1) ? 'UNIT' : brMember === 'I.N' ? 'IN' : brMember === 'J-HOPE' ? 'JHOPE' : brMember;
   const shopArtist = (el.dataset.group || '').toUpperCase().trim();
   if (memberField) { memberField.value = shopMember; saveNewProductField(ri, 'member', shopMember); }
   if (artistField) { artistField.value = shopArtist; saveNewProductField(ri, 'artist', shopArtist); }
