@@ -827,7 +827,8 @@ window.toggleNewProduct = function(ri) {
 };
 const WATERMARK_URL = PROXY + '/watermark.png';
   document.getElementById('appVersion').textContent = 'versie ' + new Date(document.lastModified).toLocaleString('nl-NL', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
-async function applyWatermark(base64, mediaType) {
+async function applyWatermark(base64, mediaType, opts) {
+  opts = opts || {}; // { watermark: false } = zelfde edits, zonder watermark (voor Drive)
   return new Promise((resolve, reject) => {
     const productImg = new Image();
     const watermarkImg = new Image();
@@ -842,9 +843,11 @@ async function applyWatermark(base64, mediaType) {
            applySmooth(ctx, canvas.width, canvas.height);
            applySaturation(ctx, canvas.width, canvas.height);
            applyLight(ctx, canvas.width, canvas.height);
-      const wmAspect = watermarkImg.naturalWidth / watermarkImg.naturalHeight;
-      const wmW = canvas.width, wmH = wmW / wmAspect;
-      ctx.drawImage(watermarkImg, 0, canvas.height - wmH, wmW, wmH);
+      if (opts.watermark !== false) {
+        const wmAspect = watermarkImg.naturalWidth / watermarkImg.naturalHeight;
+        const wmW = canvas.width, wmH = wmW / wmAspect;
+        ctx.drawImage(watermarkImg, 0, canvas.height - wmH, wmW, wmH);
+      }
       resolve(canvas.toDataURL('image/png').split(',')[1]);
     }
     productImg.crossOrigin = 'anonymous'; watermarkImg.crossOrigin = 'anonymous';
@@ -1064,6 +1067,7 @@ window.createProduct = async function(ri) {
   btn.disabled = true; btn.textContent = 'Watermark toevoegen...';
   try {
     const watermarkedBase64 = await applyWatermark(r.base64, r.mediaType);
+    const cleanBase64 = await applyWatermark(r.base64, r.mediaType, { watermark: false }).catch(() => null); // voor Drive; mislukt dit, dan gaat Shopify gewoon door
     btn.textContent = 'Creating...';
     const skuResp = await fetch(PROXY + '/next-sku', { method: 'POST' });
     const skuData = await skuResp.json();
@@ -1111,6 +1115,7 @@ window.createProduct = async function(ri) {
     document.getElementById('csvBtn').style.display = 'block';
     document.getElementById('new-product-msg-' + ri).innerHTML =
       '<p class="success-new">✓ Product created: ' + productData.product.title + '</p>';
+    if (cleanBase64) saveToDrive(ri, cleanBase64, [artist, member, title, productData.product.variants?.[0]?.sku || nextSku]);
     btn.textContent = 'Created ✓';
   } catch(e) {
     document.getElementById('new-product-msg-' + ri).innerHTML =
@@ -1118,6 +1123,20 @@ window.createProduct = async function(ri) {
     btn.disabled = false; btn.textContent = 'Maak product';
   }
 };
+// Kopie zonder watermark (met edits) naar Google Drive: GROEP_MEMBER_TITEL_SKU.png. Los van Shopify: een fout hier raakt het product niet.
+function saveToDrive(ri, base64, parts) {
+  const filename = parts.map(s => String(s || '').toUpperCase().replace(/[\\/:*?"<>|_]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean).join('_') + '.png';
+  const msgEl = document.getElementById('new-product-msg-' + ri);
+  fetch(PROXY + '/drive-upload', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ image_base64: base64, media_type: 'image/png', filename })
+  }).then(resp => resp.json()).then(d => {
+    if (d.error) throw new Error(d.error);
+    if (msgEl) msgEl.insertAdjacentHTML('beforeend', '<p style="font-size:13px;color:#2e7d32">✓ Ook in Drive: ' + escAttr(d.name) + '</p>');
+  }).catch(e => {
+    if (msgEl) msgEl.insertAdjacentHTML('beforeend', '<p style="font-size:13px;color:#c62828">Drive mislukt: ' + escAttr(e.message) + '</p>');
+  });
+}
 window.toggleRefine = function(ri) { document.getElementById('refine-' + ri).classList.toggle('open'); };
 window.doRefine = async function(ri) {
   const member = document.getElementById('refine-member-' + ri).value;
