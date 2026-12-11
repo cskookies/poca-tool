@@ -1170,10 +1170,7 @@ function showToast(msg) {
     <div class="crop-container" id="cropContainer">
       <img id="cropImg" src="" alt="">
     </div>
-    <div id="cropBiasroom" style="display:none;margin-top:12px;padding:10px;background:#fadae7;border-radius:10px">
-      <p style="font-size:11px;color:#121212;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Biasroom matches</p>
-      <div id="cropBiasroomList" style="display:flex;flex-direction:column;gap:6px"></div>
-    </div>
+    
     <div class="crop-controls">
       <label>Zoom</label>
       <button onclick="adjustZoom(-1)" style="background:#f5f5f5;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:16px;line-height:1">−</button>
@@ -1356,6 +1353,10 @@ function showToast(msg) {
       document.getElementById('enhanceSlider').value = window.enhanceValue;
       document.getElementById('enhanceLabel').textContent = window.enhanceValue + '%';
     </script>
+        <div id="cropBiasroom" style="display:none;margin-top:12px;padding:10px;background:#fadae7;border-radius:10px">
+      <p style="font-size:11px;color:#121212;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Biasroom matches</p>
+      <div id="cropBiasroomList" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
     <div class="crop-actions">
       <button class="crop-cancel-btn" onclick="closeCropModal()">Annuleer</button>
       <button class="crop-cancel-btn" id="cropEnhanceBtn" onclick="enhanceCrop()" style="background:#fff3e0;color:#e65100">✨ Enhance</button>
