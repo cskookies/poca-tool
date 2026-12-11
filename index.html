@@ -1019,6 +1019,8 @@ window.fetchLocation = async function(ri) {
     });
     const data = await resp.json();
     if (fetchLocationToken[ri] !== myToken || memberField.value.trim() !== member) return;
+    // Proxy zet een volledige naam (bijv. KIM SUNGMIN uit Biasroom) om naar de bekende ledennaam (SUNGMIN)
+    if (data.member && data.member !== member.toUpperCase()) { memberField.value = data.member; saveNewProductField(ri, 'member', data.member); }
     if (data.location && data.prefix) {
       const prefix = data.prefix;
       const baseLocNum = parseInt(data.location.split('-')[1]);
