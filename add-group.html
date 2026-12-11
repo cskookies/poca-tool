@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Add a new group</title>
+<meta name="claude:search" content="Form for adding a new K-pop group to a webshop. You enter the group name, abbreviation, type, a profile link and the members in official order, and the page shows the codes and collections. Then you copy one ready-made instruction to paste into the chat. A calm pink work page with a live preview next to the form.">
+<link rel="icon" type="image/svg+xml" href='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"%3E%3Crect width="64" height="64" rx="14" fill="%23F7C6D3"/%3E%3Crect x="26" y="14" width="12" height="36" rx="5" fill="%236B3E2E"/%3E%3Crect x="14" y="26" width="36" height="12" rx="5" fill="%236B3E2E"/%3E%3Cpath d="M51 9c-1.6-2.6-5.8-2-5.8 1.1 0 2.6 3.2 4.6 5.8 6.7 2.6-2.1 5.8-4.1 5.8-6.7 0-3.1-4.2-3.7-5.8-1.1z" fill="%236B3E2E"/%3E%3C/svg%3E'>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: calm work form, short English, no fuss
+IDEA: a photocard shop packing slip: fill in on the left, the slip on the right
+PICTURE: the live slip with codes (CRT01, CRT99), collection names and the instruction you copy
+COLOUR and TYPE: Poca Cafe roze #f7c8d8 vlak, inkt #1d1418, accent #d6336c; Assistant
+LAYOUT: two columns above 900px (form | slip), stacked below 900px
+*/
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16110f);--panel:light-dark(#fdeef3,#2a1c22);--pink:light-dark(#f7c8d8,#5a2a3c);--ink:light-dark(#1d1418,#f6ecef);--mute:light-dark(#6b5a61,#c9b5bd);--acc:light-dark(#d6336c,#ff7aa6);--line:light-dark(#ecd3dc,#4a3640);--ok:light-dark(#1f7a4a,#7fd8a6);--bad:light-dark(#b42318,#ff8f85)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Assistant,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--pink);padding:clamp(22px,3vw,40px) max(5vw,16px)}
+h1{margin:0;font-size:clamp(28px,4vw,40px);line-height:1.05;text-wrap:balance}
+header p{margin:6px 0 0;max-width:60ch;color:var(--ink)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(18px,3vw,40px);padding:clamp(20px,3vw,40px) max(5vw,16px);max-width:1240px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+label{display:block;font-weight:600;margin:16px 0 4px}
+label small{font-weight:400;color:var(--mute)}
+input,select,textarea{width:100%;font:16px Assistant,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{min-height:170px;resize:vertical;line-height:1.5}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:12px}
+.hint{font-size:14px;color:var(--mute);margin:4px 0 0}
+.msg{font-size:14px;margin:4px 0 0}.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+.chk{display:flex;gap:10px;align-items:center;font-weight:400;min-height:44px}
+.chk input{width:22px;height:22px;min-height:0}
+.bon{background:var(--panel);border-radius:16px;padding:clamp(16px,2.5vw,28px);align-self:start;position:sticky;top:16px}
+@media(max-width:900px){.bon{position:static}}
+.bon h2{margin:0 0 10px;font-size:22px}
+.codes{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:0;list-style:none}
+.codes li{background:var(--bg);border:1.5px solid var(--line);border-radius:999px;padding:4px 12px;font-size:15px;white-space:nowrap}
+.codes b{color:var(--acc)}
+h3{font-size:16px;margin:16px 0 6px}
+ul.cols{margin:0;padding-left:18px}
+.steps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:6px}
+@media(max-width:520px){.steps{grid-template-columns:minmax(0,1fr)}}
+.steps div{background:var(--bg);border-radius:12px;padding:10px 14px}
+.steps h4{margin:0 0 4px;font-size:15px}
+.steps ol{margin:0;padding-left:18px;font-size:15px}
+pre{white-space:pre-wrap;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:12px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;max-height:320px;overflow:auto;margin:8px 0}
+button{font:700 16px Assistant,system-ui,sans-serif;background:var(--acc);color:#fff;border:0;border-radius:999px;padding:12px 22px;min-height:44px;cursor:pointer}
+button[disabled]{opacity:.45;cursor:not-allowed}
+.copied{margin-left:10px;color:var(--ok);font-weight:600}
+@media(prefers-reduced-motion:no-preference){.codes li{transition:transform .15s}.codes li:hover{transform:translateY(-1px)}}
+</style>
+</head>
+<body>
+<header>
+<h1>Add a new group</h1>
+<p>Fill in the group, copy the instruction and paste it into the chat with Claude. Claude then runs the whole new-group plan, like it did for CORTIS.</p>
+</header>
+<main>
+<form id="f" autocomplete="off">
+<label for="url">kpopping link <small>(group page)</small></label>
+<input id="url" type="url" inputmode="url" placeholder="https://kpopping.com/profiles/group/CORTIS">
+<p class="msg" id="urlMsg"></p>
+
+<div class="row">
+<div><label for="name">Group name <small>(as in the shop)</small></label>
+<input id="name" placeholder="CORTIS"></div>
+<div><label for="pre">Abbreviation</label>
+<input id="pre" maxlength="3" placeholder="CRT"></div>
+</div>
+<p class="msg" id="preMsg"></p>
+
+<label for="type">Group type</label>
+<select id="type"><option value="boy group">Boy group</option><option value="girl group">Girl group</option></select>
+
+<label for="mem">Members in official order <small>(one per line, optional)</small></label>
+<textarea id="mem" placeholder="MARTIN&#10;JAMES&#10;JUHOON&#10;SEONGHYEON&#10;KEONHO"></textarea>
+<p class="hint">Leave it empty and Claude gets the members from kpopping and asks you to confirm the order first. UNIT is always 99.</p>
+
+<label class="chk"><input type="checkbox" id="promo"> Also a PROMO collection</label>
+</form>
+
+<section class="bon" aria-live="polite">
+<h2 id="bonTitle">Preview</h2>
+<ul class="codes" id="codes"></ul>
+<h3>Collections Claude creates</h3>
+<ul class="cols" id="cols"></ul>
+<h3>Who does what</h3>
+<div class="steps">
+<div><h4>Claude, after your yes</h4><ol>
+<li>Make backups</li>
+<li>Logo, unit photo and member photos from kpopping to Shopify Files</li>
+<li>Collections with rules, metafields and 4 sales channels</li>
+<li>Theme copy: member bubbles, filter buttons, homepage chip, group block</li>
+<li>Menu 2.0 Poca Cafe</li>
+<li>PRs in poca-proxy and poca-tool, merged after your yes</li>
+<li>Biasroom import for the group (from the proxy, once it's moved there)</li>
+<li>Keep the Notion item up to date</li>
+</ol></div>
+<div><h4>You</h4><ol>
+<li>Say yes to the plan</li>
+<li>Check and publish the theme copy</li>
+<li>Test-scan one card</li>
+</ol></div>
+</div>
+<h3>Instruction for the chat</h3>
+<pre id="out"></pre>
+<button type="button" id="copy" disabled>Copy instruction</button><span class="copied" id="copied"></span>
+<p class="hint" id="need"></p>
+</section>
+</main>
+<script>
+{
+const USED={ATZ:'ATEEZ',SKZ:'STRAY KIDS',BTS:'BTS',ENH:'ENHYPEN',CYE:'CLOSE YOUR EYES',CRT:'CORTIS'};
+const DOC='https://claude.ai/artifact/4xRfH4PcW3wDUWTmivKNJf';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clean=s=>s.toUpperCase().replace(/\./g,'').replace(/\s+/g,' ').trim();
+let preTouched=false,nameTouched=false;
+
+function fromUrl(u){
+  const m=/^https:\/\/(www\.)?kpopping\.com\/profiles\/group\/([^/?#]+)/i.exec(u.trim());
+  return m?decodeURIComponent(m[2]):null;
+}
+function suggestPrefix(n){
+  const w=n.replace(/[^A-Z ]/g,'').split(' ').filter(Boolean);
+  if(w.length>=3)return w.slice(0,3).map(x=>x[0]).join('');
+  const s=w.join('');if(!s)return '';
+  const cons=s[0]+s.slice(1).replace(/[AEIOU]/g,'');
+  return (cons.length>=3?cons:s).slice(0,3);
+}
+function state(){
+  const url=$('url').value.trim(),name=clean($('name').value),pre=clean($('pre').value).replace(/[^A-Z]/g,'');
+  const mem=$('mem').value.split('\n').map(clean).filter(Boolean).filter(x=>x!=='UNIT');
+  return{url,name,pre,type:$('type').value,mem,promo:$('promo').checked};
+}
+function check(s){
+  const p={};
+  if(s.url&&!fromUrl(s.url))p.url='This doesn\'t look like a kpopping group page (https://kpopping.com/profiles/group/...).';
+  if(s.pre&&s.pre.length!==3)p.pre='The abbreviation must be exactly 3 letters.';
+  else if(USED[s.pre]&&USED[s.pre]!==s.name)p.pre=s.pre+' is already used for '+USED[s.pre]+'.';
+  else if(USED[s.pre]&&USED[s.pre]===s.name)p.pre=s.name+' is already in the tool as '+s.pre+'.';
+  const dup=s.mem.find((m,i)=>s.mem.indexOf(m)!==i);if(dup)p.mem='Duplicate member: '+dup;
+  if(s.mem.length>98)p.mem='Too many members.';
+  return p;
+}
+function message(s){
+  const nr=i=>String(i+1).padStart(2,'0');
+  const leden=s.mem.length?s.mem.map((m,i)=>nr(i)+' '+m).join(', ')+', 99 UNIT':'not filled in: get them from kpopping and let me confirm the order first (UNIT = 99)';
+  return [
+'Add a new group to Poca Cafe, following the plan "Nieuwe groep toevoegen aan Poca Cafe" ('+DOC+'), like CORTIS.',
+'',
+'- Group: '+s.name,
+'- Abbreviation (prefix): '+s.pre,
+'- Type: '+s.type,
+'- kpopping: '+(s.url||'no link, find the group page yourself'),
+'- Members: '+leden,
+'- Collections: '+s.name+', '+(s.mem.length?s.mem.map(m=>s.name+' - '+m).join(', ')+', ':'one per member, ')+s.name+' - UNIT, PRE-ORDER - '+s.name+(s.promo?', PROMO - '+s.name:''),
+'',
+'Do everything you can: backups, photos and logo from kpopping to Files, collections (rules custom.artist + custom.member, metafields custom.group/member/member_photo, 4 channels), theme copy (member bubbles with UNIT, PRE-ORDER/PROMO25 filter buttons, homepage chip, '+(s.type==='girl group'?'Girl':'Boy')+' groups block), menu 2.0 Poca Cafe, PRs in poca-proxy and poca-tool, Biasroom import (GROUP_NAMES), Notion item with ⌛.',
+'First show me everything you will create in one go and ask for my yes. After my yes, merge the PRs yourself and run the Biasroom import yourself (on the proxy once it is moved there). I only check and publish the theme copy and do one test scan.'
+  ].join('\n');
+}
+function render(){
+  const s=state(),p=check(s);
+  $('urlMsg').textContent=p.url||'';$('urlMsg').className='msg bad';
+  $('preMsg').textContent=p.pre||(s.pre.length===3?s.pre+' is free.':'');
+  $('preMsg').className='msg '+(p.pre?'bad':'ok');
+  const g=s.name||'GROUP',x=s.pre||'XXX';
+  $('bonTitle').textContent=s.name||'Preview';
+  const mems=s.mem.length?s.mem:['MEMBER 1','MEMBER 2','…'];
+  $('codes').innerHTML=mems.map((m,i)=>'<li><b>'+esc(x+(m==='…'?'..':String(i+1).padStart(2,'0')))+'</b> '+esc(m)+'</li>').join('')+'<li><b>'+esc(x)+'99</b> UNIT</li>';
+  const cols=[g].concat(mems.filter(m=>m!=='…').map(m=>g+' - '+m)).concat(s.mem.length?[]:['…']).concat([g+' - UNIT','PRE-ORDER - '+g]).concat(s.promo?['PROMO - '+g]:[]);
+  $('cols').innerHTML=cols.map(c=>'<li>'+esc(c)+'</li>').join('');
+  const missing=[];if(!s.name)missing.push('group name');if(s.pre.length!==3)missing.push('a 3-letter abbreviation');
+  const ok=!missing.length&&!p.url&&!p.pre&&!p.mem;
+  $('out').textContent=ok?message(s):'First fill in: '+(missing.join(' and ')||'the points in red above')+'.';
+  $('copy').disabled=!ok;
+  $('need').textContent=p.mem||'';
+  $('copied').textContent='';
+  try{localStorage.setItem('ngDraft',JSON.stringify({url:$('url').value,name:$('name').value,pre:$('pre').value,type:s.type,mem:$('mem').value,promo:s.promo}))}catch(e){}
+}
+$('url').addEventListener('input',()=>{
+  const slug=fromUrl($('url').value);
+  if(slug&&!nameTouched){$('name').value=clean(slug.replace(/-/g,' '));}
+  if(slug&&!preTouched){$('pre').value=suggestPrefix(clean($('name').value));}
+  render();
+});
+$('name').addEventListener('input',()=>{nameTouched=true;if(!preTouched)$('pre').value=suggestPrefix(clean($('name').value));render();});
+$('pre').addEventListener('input',()=>{preTouched=true;$('pre').value=$('pre').value.toUpperCase();render();});
+['type','mem','promo'].forEach(id=>$(id).addEventListener('input',render));
+$('copy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText($('out').textContent);$('copied').textContent='Copied';}
+  catch(e){const r=document.createRange();r.selectNodeContents($('out'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);$('copied').textContent='Selected: copy with Ctrl+C';}
+});
+try{const d=JSON.parse(localStorage.getItem('ngDraft')||'null');if(d){$('url').value=d.url||'';$('name').value=d.name||'';$('pre').value=d.pre||'';$('type').value=d.type||'boy group';$('mem').value=d.mem||'';$('promo').checked=!!d.promo;nameTouched=!!d.name;preTouched=!!d.pre;}}catch(e){}
+render();
+}
+</script>
+</body>
+</html>
