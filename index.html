@@ -400,6 +400,7 @@ function openCropModal(ri) {
     updateCrop();
   };
   document.getElementById('cropModal').style.display = 'flex';
+  document.getElementById('enhanceRow').style.display = 'none';
   setupCropDrag();
 }
 function closeCropModal() { document.getElementById('cropModal').style.display = 'none'; }
@@ -601,11 +602,14 @@ window.enhanceCrop = async function() {
     r.enhanced = false;
     r.base64 = r.originalBase64; r.mediaType = r.originalMediaType;
     document.getElementById('cropImg').src = r.originalUrl || r.url;
+    document.getElementById('enhanceRow').style.display = 'none';
     btn.textContent = '✨ Enhance'; return;
   }
   if (r.enhancedBase64) {
     r.enhanced = true;
     document.getElementById('cropImg').src = 'data:image/png;base64,' + r.enhancedBase64;
+    document.getElementById('enhanceRow').style.display = 'flex';
+    if (window.enhanceValue < 100) applyEnhanceBlend(true);
     btn.textContent = '↩ Origineel'; return;
   }
   btn.textContent = '⏳ Bezig...'; btn.disabled = true;
@@ -631,6 +635,8 @@ window.enhanceCrop = async function() {
       document.getElementById('cropZoom').value = minPct;
       cropState.scale = minScale; cropState.offsetX = 0; cropState.offsetY = 0; updateCrop();
     };
+    document.getElementById('enhanceRow').style.display = 'flex';
+    if (window.enhanceValue < 100) applyEnhanceBlend(true);
     btn.textContent = '↩ Origineel'; btn.disabled = false;
   } catch(e) {
     btn.textContent = '✨ Enhance'; btn.disabled = false;
@@ -1048,6 +1054,53 @@ function showToast(msg) {
       let savedSmooth = null;
       try { savedSmooth = localStorage.getItem('pocaSmooth'); } catch (e) {}
       setSmooth(savedSmooth || 0);
+    </script>
+    <div class="crop-controls" id="enhanceRow" style="display:none">
+      <label>Enhance <span id="enhanceLabel"></span></label>
+      <input type="range" id="enhanceSlider" min="0" max="100" step="5" oninput="setEnhanceStrength(this.value)">
+    </div>
+    <script>
+      // Mengt het origineel met de Enhance-versie: 0 = origineel, 100 = volledig Enhance
+      let enhanceTimer;
+      function setEnhanceStrength(v) {
+        window.enhanceValue = Number(v);
+        document.getElementById('enhanceSlider').value = v;
+        document.getElementById('enhanceLabel').textContent = v + '%';
+        try { localStorage.setItem('pocaEnhance', v); } catch (e) {}
+        clearTimeout(enhanceTimer);
+        enhanceTimer = setTimeout(() => applyEnhanceBlend(false), 120);
+      }
+      function applyEnhanceBlend(resetView) {
+        const ri = cropState.ri, r = matchResults[ri];
+        if (!r || !r.enhanced || !r.enhancedBase64 || !r.originalBase64) return;
+        const img = document.getElementById('cropImg');
+        const enhUrl = 'data:image/png;base64,' + r.enhancedBase64;
+        const show = (src) => {
+          if (!resetView) { const prev = img.onload; img.onload = () => { img.onload = prev; updateCrop(); }; }
+          img.src = src;
+        };
+        if (window.enhanceValue >= 100) { show(enhUrl); return; }
+        const orig = new Image(), enh = new Image();
+        let loaded = 0;
+        const done = () => {
+          if (++loaded < 2 || cropState.ri !== ri || !r.enhanced) return;
+          const c = document.createElement('canvas');
+          c.width = enh.naturalWidth; c.height = enh.naturalHeight;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(orig, 0, 0, c.width, c.height);
+          ctx.globalAlpha = window.enhanceValue / 100;
+          ctx.drawImage(enh, 0, 0, c.width, c.height);
+          show(c.toDataURL('image/png'));
+        };
+        orig.onload = done; enh.onload = done;
+        orig.src = 'data:' + r.originalMediaType + ';base64,' + r.originalBase64;
+        enh.src = enhUrl;
+      }
+      let savedEnhance = null;
+      try { savedEnhance = localStorage.getItem('pocaEnhance'); } catch (e) {}
+      window.enhanceValue = Number(savedEnhance || 100);
+      document.getElementById('enhanceSlider').value = window.enhanceValue;
+      document.getElementById('enhanceLabel').textContent = window.enhanceValue + '%';
     </script>
     <div class="crop-actions">
       <button class="crop-cancel-btn" onclick="closeCropModal()">Annuleer</button>
