@@ -46,9 +46,13 @@
   .result-card.skipped .result-bottom { opacity: 0.5; }
   .result-card.skipped .alts { opacity: 0.5; }
   .skip-prompt { padding: 10px 12px; border-top: 1px solid #f5f5f5; display: flex; align-items: center; gap: 8px; }
-  .result-top { display: flex; }
-  .scan-thumb { width: 90px; height: 90px; object-fit: cover; flex-shrink: 0; }
-  .result-info { flex: 1; padding: 12px; min-width: 0; }
+  .result-top { display: flex; flex-wrap: wrap; align-items: flex-start; }
+  .pair { display: flex; gap: 8px; padding: 12px 0 12px 12px; flex-shrink: 0; }
+  .pair-col { width: 130px; text-align: center; }
+  .pair-img { width: 100%; aspect-ratio: 661/1051; object-fit: contain; background: #faf7f4; border: 1px solid #eee; border-radius: 10px; cursor: zoom-in; display: block; }
+  .pair-empty { width: 100%; aspect-ratio: 661/1051; background: #faf7f4; border: 1.5px dashed #ddd; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #bbb; }
+  .pair-label { font-size: 10px; color: #bbb; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
+  .result-info { flex: 1; padding: 12px; min-width: 160px; }
   .result-filename { font-size: 11px; color: #aaa; margin-bottom: 4px; }
   .result-match { font-size: 14px; font-weight: 600; color: #1a1a1a; line-height: 1.3; margin-bottom: 2px; }
   .result-stock { font-size: 12px; color: #888; }
@@ -75,14 +79,26 @@
   .new-product-panel input { width: 100%; padding: 8px; border: 1.5px solid #ddd; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 13px; margin-bottom: 10px; }
   .new-product-panel input:focus { border-color: #7c3aed; outline: none; }
   .create-btn { width: 100%; padding: 9px; background: #7c3aed; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-family: 'DM Sans', sans-serif; font-weight: 600; cursor: pointer; }
+  .np-row { display: flex; gap: 10px; }
+  .np-row > div { flex: 1; }
+  .np-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .new-product-panel label.np-chip { display: inline-flex; align-items: center; gap: 2px; margin: 0; padding: 2px 3px 2px 10px; background: #f3ebff; border-radius: 20px; font-size: 11px; color: #7c3aed; font-weight: 600; cursor: text; }
+  .new-product-panel .np-chip input { width: 110px; field-sizing: content; min-width: 4ch; max-width: 220px; margin: 0; padding: 3px 7px; font-size: 12px; color: #1a1a1a; background: transparent; border: 1px solid transparent; border-radius: 14px; }
+  .new-product-panel .np-chip input:hover { border-color: #e9d5ff; }
+  .new-product-panel .np-chip input:focus { background: #fff; border-color: #7c3aed; }
+  .np-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .new-product-panel .np-actions label { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: #555; cursor: pointer; }
+  .new-product-panel .np-actions input[type=checkbox] { width: auto; margin: 0; }
+  .np-actions .create-btn { width: auto; flex: 1; min-width: 140px; }
   .success-new { font-size: 13px; color: #2e7d32; background: #e8f5e9; padding: 8px 12px; border-radius: 8px; margin-top: 8px; }
   .alts { padding: 0 12px 10px; }
   .alts-label { font-size: 11px; color: #bbb; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
-  .alt-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid #f8f8f8; cursor: pointer; border-radius: 6px; }
-  .alt-row:hover { background: #fafafa; }
-  .alt-thumb { width: 32px; height: 32px; object-fit: cover; border-radius: 6px; border: 1px solid #eee; }
-  .alt-name { font-size: 12px; color: #555; flex: 1; }
-  .alt-stock { font-size: 11px; color: #bbb; }
+  .alt-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 110px)); gap: 8px; }
+  .alt-tile { border: 1.5px solid #eee; border-radius: 10px; padding: 6px; cursor: pointer; background: #fff; transition: border-color 0.15s; min-width: 0; }
+  .alt-tile:hover { border-color: #1a1a1a; }
+  .alt-thumb { width: 100%; aspect-ratio: 661/1051; object-fit: contain; background: #faf7f4; border-radius: 6px; display: block; }
+  .alt-name { font-size: 11px; color: #555; line-height: 1.3; margin-top: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .alt-stock { font-size: 11px; color: #bbb; margin-top: 2px; }
   .save-all-btn { width: 100%; padding: 14px; background: #2e7d32; color: #fff; border: none; border-radius: 12px; font-size: 15px; font-family: 'DM Sans', sans-serif; font-weight: 600; cursor: pointer; margin-top: 1rem; transition: background 0.15s; }
   .save-all-btn:hover { background: #1b5e20; }
   .save-all-btn:disabled { background: #ddd; color: #aaa; cursor: default; }
@@ -114,11 +130,19 @@
     <h1>Poca Stock Tool</h1>
     <p class="subtitle">Scan your photocards → AI matches → update stock in bulk</p>
   </div>
-  <div style="margin-bottom:1rem;display:flex;align-items:center;gap:10px">
-    <label style="font-size:13px;color:#555;white-space:nowrap;font-weight:500">Member (alle nieuwe):</label>
-    <select id="sessionMemberSelect" style="flex:1;padding:8px;border:1.5px solid #ddd;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;background:#fff">
-      <option value="">— niet instellen —</option>
-    </select>
+  <div style="margin-bottom:1rem;display:flex;gap:10px;flex-wrap:wrap">
+    <div style="flex:1;min-width:220px;display:flex;align-items:center;gap:10px">
+      <label style="font-size:13px;color:#555;white-space:nowrap;font-weight:500">Groep (alle nieuwe):</label>
+      <select id="sessionGroupSelect" style="flex:1;padding:8px;border:1.5px solid #ddd;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;background:#fff">
+        <option value="">— niet instellen —</option>
+      </select>
+    </div>
+    <div style="flex:1;min-width:220px;display:flex;align-items:center;gap:10px">
+      <label style="font-size:13px;color:#555;white-space:nowrap;font-weight:500">Member (alle nieuwe):</label>
+      <select id="sessionMemberSelect" style="flex:1;padding:8px;border:1.5px solid #ddd;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;background:#fff">
+        <option value="">— niet instellen —</option>
+      </select>
+    </div>
   </div>
   <div class="upload-zone" id="dropzone" onclick="document.getElementById('fileInput').click()">
     <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
@@ -144,6 +168,16 @@
 <div class="toast" id="toast"></div>
 <script>
 const PROXY = 'https://poca-proxy.onrender.com';
+// Groepen zoals in GROUP_PREFIXES in poca-proxy (index.js). Nieuwe groep? Hier ook toevoegen.
+const GROUPS = ['ATEEZ', 'STRAY KIDS', 'BTS', 'ENHYPEN', 'CLOSE YOUR EYES'];
+(function fillGroupSelect() {
+  const sel = document.getElementById('sessionGroupSelect');
+  if (sel) GROUPS.forEach(g => {
+    const opt = document.createElement('option');
+    opt.value = g; opt.textContent = g;
+    sel.appendChild(opt);
+  });
+})();
 let files = [], matchResults = [], allMembers = [];
 // Sessie tracker — alleen verhoogd na succesvol aanmaken product
 const sessionNextNum = {};
@@ -315,34 +349,35 @@ function renderResults() {
       '<button class="refine-search-btn" onclick="doRefine(' + ri + ')">Search again</button></div>';
     const npf = r.newProductForm || (r.newProductForm = { title: '', artist: '', member: '', location: '', handle: '', price: '3.00', stock: '1', draft: true });
     const newProductPanel = '<div class="new-product-panel' + (r.showingNewProduct ? ' open' : '') + '" id="new-product-' + ri + '">' +
-      '<div id="biasroom-matches-' + ri + '" style="margin-bottom:12px;display:none">' + '<p style="font-size:11px;color:#bbb;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Biasroom matches</p>' + '<div id="biasroom-list-' + ri + '" style="display:flex;flex-direction:column;gap:6px"></div></div>' + '<label>Product name</label><input type="text" id="new-title-' + ri + '" placeholder="e.g. GOLDEN HOUR PART 1 TOKTOQ POCA ALBUM" value="' + escAttr(npf.title) + '" oninput="saveNewProductField(' + ri + ',\'title\',this.value)">' +
-      '<label>Artist</label><input type="text" id="new-artist-' + ri + '" placeholder="e.g. ATEEZ" value="' + escAttr(npf.artist) + '" oninput="saveNewProductField(' + ri + ',\'artist\',this.value); fetchLocation(' + ri + '); rerunBiasroomForArtist(' + ri + ')">' +
-      '<label>Member</label><input type="text" id="new-member-' + ri + '" placeholder="e.g. HONGJOONG" value="' + escAttr(npf.member) + '" oninput="saveNewProductField(' + ri + ',\'member\',this.value); fetchLocation(' + ri + ')">' +
-      '<label>Location</label><input type="text" id="new-location-' + ri + '" placeholder="Wordt automatisch ingevuld..." value="' + escAttr(npf.location) + '" oninput="saveNewProductField(' + ri + ',\'location\',this.value)">' +
-      '<label>Handle</label><input type="text" id="new-handle-' + ri + '" placeholder="Wordt automatisch ingevuld..." value="' + escAttr(npf.handle) + '" oninput="saveNewProductField(' + ri + ',\'handle\',this.value)">' +
-      '<label>Price (EUR)</label><input type="number" id="new-price-' + ri + '" placeholder="3.00" step="0.01" min="0" value="' + escAttr(npf.price) + '" oninput="saveNewProductField(' + ri + ',\'price\',this.value)">' +
-      '<label>Stock</label><input type="number" id="new-stock-' + ri + '" placeholder="1" min="0" value="' + escAttr(npf.stock) + '" oninput="saveNewProductField(' + ri + ',\'stock\',this.value)">' +
-      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">' +
-      '<input type="checkbox" id="new-draft-' + ri + '"' + (npf.draft ? ' checked' : '') + ' onchange="saveNewProductField(' + ri + ',\'draft\',this.checked)">' +
-      '<label style="margin:0;font-size:13px;color:#555">Als draft opslaan</label></div>' +
-           '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">' +
-      '<input type="checkbox" id="new-preorder-' + ri + '" style="width:auto;margin:0"' + (npf.preorder ? ' checked' : '') + ' onchange="saveNewProductField(' + ri + ',\'preorder\',this.checked)">' +
-      '<label for="new-preorder-' + ri + '" style="margin:0;font-size:13px;color:#555">Pre-order</label></div>' +
-      '<button class="create-btn" onclick="createProduct(' + ri + ')">Create product in Shopify</button>' +
+      '<div id="biasroom-matches-' + ri + '" style="margin-bottom:12px;display:none">' + '<p style="font-size:11px;color:#bbb;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Biasroom matches</p>' + '<div id="biasroom-list-' + ri + '" style="display:flex;flex-direction:column;gap:6px"></div></div>' + '<label>Productnaam</label><input type="text" id="new-title-' + ri + '" placeholder="e.g. GOLDEN HOUR PART 1 TOKTOQ POCA ALBUM" value="' + escAttr(npf.title) + '" oninput="saveNewProductField(' + ri + ',\'title\',this.value)">' +
+      '<div class="np-row"><div><label>Prijs (EUR)</label><input type="number" id="new-price-' + ri + '" placeholder="3.00" step="0.01" min="0" value="' + escAttr(npf.price) + '" oninput="saveNewProductField(' + ri + ',\'price\',this.value)"></div>' +
+      '<div><label>Aantal</label><input type="number" id="new-stock-' + ri + '" placeholder="1" min="0" value="' + escAttr(npf.stock) + '" oninput="saveNewProductField(' + ri + ',\'stock\',this.value)"></div></div>' +
+      '<div class="np-chips">' +
+      '<label class="np-chip">Artist<input type="text" id="new-artist-' + ri + '" placeholder="bijv. ATEEZ" value="' + escAttr(npf.artist) + '" oninput="saveNewProductField(' + ri + ',\'artist\',this.value); fetchLocation(' + ri + '); rerunBiasroomForArtist(' + ri + ')"></label>' +
+      '<label class="np-chip">Member<input type="text" id="new-member-' + ri + '" placeholder="bijv. HONGJOONG" value="' + escAttr(npf.member) + '" oninput="saveNewProductField(' + ri + ',\'member\',this.value); fetchLocation(' + ri + ')"></label>' +
+      '<label class="np-chip">Locatie<input type="text" id="new-location-' + ri + '" placeholder="Wordt automatisch ingevuld..." value="' + escAttr(npf.location) + '" oninput="saveNewProductField(' + ri + ',\'location\',this.value)"></label>' +
+      '<label class="np-chip">Handle<input type="text" id="new-handle-' + ri + '" placeholder="Wordt automatisch ingevuld..." value="' + escAttr(npf.handle) + '" oninput="saveNewProductField(' + ri + ',\'handle\',this.value)"></label>' +
+      '</div>' +
+      '<div class="np-actions">' +
+      '<label><input type="checkbox" id="new-draft-' + ri + '"' + (npf.draft ? ' checked' : '') + ' onchange="saveNewProductField(' + ri + ',\'draft\',this.checked)">Draft</label>' +
+      '<label><input type="checkbox" id="new-preorder-' + ri + '"' + (npf.preorder ? ' checked' : '') + ' onchange="saveNewProductField(' + ri + ',\'preorder\',this.checked)">Pre-order</label>' +
+      '<button class="create-btn" onclick="createProduct(' + ri + ')">Maak product</button></div>' +
       '<div id="new-product-msg-' + ri + '"></div></div>';
     const altsHtml = r.alternatives && r.alternatives.length ? (
-      '<div class="alts"><p class="alts-label">Other possible matches</p>' +
-      r.alternatives.map(a =>
-        '<div class="alt-row" onclick="selectAlt(' + ri + ',' + a.inventory_item_id + ',\'' + a.title.replace(/'/g,"\\'") + '\',' + a.stock + ',\'' + (a.image_url || r.url) + '\')">' +
-        '<img class="alt-thumb" src="' + (a.image_url || r.url) + '" onerror="this.style.display=\'none\'" alt="">' +
-        '<span class="alt-name">' + a.title + '</span>' +
-        '<span class="alt-stock">' + Math.round((a.similarity || 0) * 100) + '% · ' + a.stock + ' pcs.</span></div>'
-      ).join('') + '</div>'
+      '<div class="alts"><p class="alts-label">Other possible matches</p><div class="alt-grid">' +
+      r.alternatives.map((a, ai) =>
+        '<div class="alt-tile" onclick="selectAltIndex(' + ri + ',' + ai + ')" title="' + escAttr(a.title) + '">' +
+        '<img class="alt-thumb" src="' + (a.image_url || r.url) + '" onerror="this.style.visibility=\'hidden\'" alt="">' +
+        '<p class="alt-name">' + a.title + '</p>' +
+        '<p class="alt-stock">' + Math.round((a.similarity || 0) * 100) + '% · ' + a.stock + ' pcs.</p></div>'
+      ).join('') + '</div></div>'
     ) : '';
     const dupBadge = dup ? ' <span class="badge duplicate">⚠️ Duplicate</span>' : '';
     if (!r.best) {
       card.innerHTML =
-        '<div class="result-top"><img class="scan-thumb" id="scan-img-' + ri + '" src="' + r.url + '" alt="">' +
+        '<div class="result-top"><div class="pair">' +
+        '<div class="pair-col"><img class="pair-img" id="scan-img-' + ri + '" src="' + r.url + '" onclick="showBiasroomPreview(this.src)" alt=""><p class="pair-label">Scan</p></div>' +
+        '<div class="pair-col"><div class="pair-empty">Geen match</div><p class="pair-label">Match</p></div></div>' +
         '<div class="result-info"><p class="result-filename">' + r.filename + '</p>' +
         '<p class="result-match" style="color:#aaa">No match found</p>' +
         '<span class="badge nomatch">No match</span>' + dupBadge + '</div></div>' +
@@ -357,19 +392,19 @@ function renderResults() {
         '<button class="new-product-btn" onclick="toggleNewProduct(' + ri + ')">+ New product</button></div>'
       ) : '';
       card.innerHTML =
-        '<div class="result-top"><img class="scan-thumb" id="scan-img-' + ri + '" src="' + r.url + '" alt="">' +
+        '<div class="result-top"><div class="pair">' +
+        '<div class="pair-col"><img class="pair-img" id="scan-img-' + ri + '" src="' + r.url + '" onclick="showBiasroomPreview(this.src)" alt=""><p class="pair-label">Scan</p></div>' +
+        '<div class="pair-col"><img class="pair-img" src="' + (r.best.image_url || r.url) + '" onclick="showBiasroomPreview(this.src)" onerror="this.style.visibility=\'hidden\'" alt=""><p class="pair-label">Match</p></div></div>' +
         '<div class="result-info"><p class="result-filename">' + r.filename + '</p>' +
-        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">' +
-        '<img class="match-img" src="' + (r.best.image_url || r.url) + '" onerror="this.style.display=\'none\'" alt="">' +
-        '<p class="result-match" id="match-title-' + ri + '">' + r.best.title + '</p></div>' +
+        '<p class="result-match" id="match-title-' + ri + '">' + r.best.title + '</p>' +
         '<p class="result-stock" id="match-stock-' + ri + '">Current stock: <strong>' + r.best.stock + '</strong></p>' +
         '<span class="badge ' + similarityLabel(sim) + '">' + similarityText(sim) + ' · ' + Math.round(sim * 100) + '%</span>' + dupBadge +
-        '</div></div>' +
+        '</div></div>' + altsHtml +
         '<div class="result-bottom">' +
         '<input type="number" class="stock-input" id="stock-' + ri + '" value="' + r.newStock + '" min="0" onchange="updateNewStock(' + ri + ', this.value)">' +
         '<button class="refine-btn" onclick="toggleRefine(' + ri + ')">Refine</button>' +
         '<button class="skip-btn" onclick="toggleSkip(' + ri + ')">' + (r.skipped ? 'Restore' : 'Skip') + '</button></div>' +
-        skipPrompt + newProductPanel + refinePanel + altsHtml;
+        skipPrompt + newProductPanel + refinePanel;
     }
     container.appendChild(card);
   });
@@ -484,7 +519,12 @@ async function confirmCrop() {
       fetchLocation(ri);
     }
     const artistField = document.getElementById('new-artist-' + ri);
-    if (artistField && !artistField.value) {
+    const sessionGroup = document.getElementById('sessionGroupSelect')?.value;
+    if (artistField && !artistField.value && sessionGroup) {
+      artistField.value = sessionGroup;
+      saveNewProductField(ri, 'artist', sessionGroup);
+      fetchLocation(ri);
+    } else if (artistField && !artistField.value) {
       const allMatches = [r.best, ...(r.alternatives || [])].filter(Boolean);
       const artists = allMatches.map(m => m.artist).filter(Boolean);
       if (artists.length > 0) {
@@ -822,7 +862,7 @@ window.createProduct = async function(ri) {
   } catch(e) {
     document.getElementById('new-product-msg-' + ri).innerHTML =
       '<p style="font-size:13px;color:#c62828">' + e.message + '</p>';
-    btn.disabled = false; btn.textContent = 'Create product in Shopify';
+    btn.disabled = false; btn.textContent = 'Maak product';
   }
 };
 window.toggleRefine = function(ri) { document.getElementById('refine-' + ri).classList.toggle('open'); };
@@ -850,6 +890,18 @@ window.selectAlt = function(ri, inventoryItemId, title, stock, img) {
   matchResults[ri].newStock = stock;
   matchResults[ri].best = Object.assign({}, matchResults[ri].best || {}, { title, stock, image_url: img, inventory_item_id: inventoryItemId });
   matchResults[ri].skipped = false;
+  renderResults();
+};
+// Klik op een alternatief: wordt de beste match, de vorige beste match schuift naar die plek
+window.selectAltIndex = function(ri, ai) {
+  const r = matchResults[ri];
+  const alt = r && r.alternatives && r.alternatives[ai];
+  if (!alt) return;
+  if (r.best) r.alternatives[ai] = r.best; else r.alternatives.splice(ai, 1);
+  r.best = alt;
+  r.selectedInventoryItemId = alt.inventory_item_id;
+  r.newStock = alt.stock;
+  r.skipped = false;
   renderResults();
 };
 let savedProductsForCSV = [];
