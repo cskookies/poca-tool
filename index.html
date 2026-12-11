@@ -608,6 +608,7 @@ function biasroomListHtml(ri, r, idPrefix) {
     '<div style="flex:1;min-width:0">' +
     '<p style="font-size:12px;font-weight:600;color:#1a1a1a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0">' + m.name + '</p>' +
     '<p style="font-size:11px;color:#888;margin:0">' + (m.member||'') + ' · ' + Math.round((m.similarity||0)*100) + '% match</p>' +
+    biasroomTagsHtml(m.tags) +
     '</div></div>'
   ).join('');
 }
@@ -629,14 +630,67 @@ function renderBiasroomList(ri) {
     cropList.innerHTML = has ? biasroomListHtml(ri, r, 'crop-br-match-') : '';
   }
 }
+// Biasroom-tags die een winkel zijn (kleine letters, zoals in Biasroom). Naam in de titel = hoofdletters zonder tekst tussen haakjes,
+// bij "a / b" het eerste deel. Afwijkende naam: in BIASROOM_STORE_NAMES zetten.
+const BIASROOM_STORE_TAGS = ['soundwave','makestar','hello82','withfans / yizhiyu (yzy)','tower records japan','apple music','ums japan (universal music store)',
+  'hmv japan','hmv uk','weverse global shop (wvg)','weverse japan shop (wvj)','weverse usa shop','everline','minirecord shop','fromm store','withmuu/withdrama',
+  'target','kmstation','mymusictaste (mmt)','toktoq','yes24','hellolive','musicplant (music plant)','musicart (music art)','jump up','jyp/fans shop',
+  'jyp shop japan','wonderwall','powerstation','dear my muse (dmm)','sony music japan','aladin','musickorea (music korea)','subk shop','barnes & noble (b&n)',
+  'ktown4u','kpop store','m2u','walmart','starriver','rakuten','synnara','kpopmerch','whosfan','shopee','beatroad','mokketshop','blue dream media (bdm)',
+  'mito','muvve','kpop nara','ny music','fnac','neowing (cdjapan)','knpops','nemoz shop','musinsa','hottracks','mecima','allmd','kq shop',
+  'namil music (nanyi)','gs25','cu','emart24','familymart','familymart (famima)','kpop together','fanplee','k-playground','kaura world','lotte duty free',
+  'dmc music','mk media (mkm)','jjmuze (jj muze)','line music','yetimall','interpark','sponge music','tokopedia','y global music (yglobal)','lazada',
+  'amazon japan','olive young'];
+const BIASROOM_STORE_NAMES = { 'jyp/fans shop': 'FANS SHOP' };
+const BIASROOM_TAG_HIDE = ['bad image - replace', 'unsuitable for br-low quality'];
+function biasroomTagStores(tags) {
+  const out = [];
+  (tags || []).forEach(tag => {
+    const k = String(tag || '').toLowerCase().trim();
+    if (!BIASROOM_STORE_TAGS.includes(k)) return;
+    const main = k.replace(/\([^)]*\)/g, ' ');
+    const aliases = main.split('/').concat((k.match(/\(([^)]*)\)/g) || []).map(a => a.slice(1, -1)))
+      .map(a => a.toUpperCase().replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const name = BIASROOM_STORE_NAMES[k] || aliases[0];
+    if (!out.some(o => o.name === name)) out.push({ name, aliases });
+  });
+  return out;
+}
+function biasroomTagsHtml(tags) {
+  const list = (tags || []).filter(t => t && !BIASROOM_TAG_HIDE.includes(String(t).toLowerCase().trim()));
+  if (!list.length) return '';
+  const stores = biasroomTagStores(list).flatMap(s => s.aliases);
+  return '<p style="font-size:11px;color:#888;margin:2px 0 0;line-height:1.3">' + list.map(t => {
+    const u = String(t).toUpperCase();
+    const strong = /^LUCKY DRAW/.test(u) || stores.some(a => u.replace(/\([^)]*\)/g, ' ').split('/').map(x => x.replace(/\s+/g, ' ').trim()).includes(a));
+    return strong ? '<b style="color:#121212">' + escAttr(t) + '</b>' : escAttr(t);
+  }).join(' · ') + '</p>';
+}
+// Winkel en LUCKY DRAW uit de tags achter de Biasroom-naam zetten, alleen als de naam ze nog niet noemt
+function biasroomNameWithTags(name, tags) {
+  let n = String(name || '');
+  const up = ' ' + n.toUpperCase().replace(/[^A-Z0-9&+'-]+/g, ' ') + ' ';
+  const has = w => up.includes(' ' + w.replace(/[^A-Z0-9&+'-]+/g, ' ').trim() + ' ');
+  const generic = ['KPOP', 'LINE', 'Y', 'NY', 'WEVERSE', 'SONY', 'BLUE', 'MK', 'HMV'];
+  let stores = biasroomTagStores(tags);
+  const named = stores.some(s => s.aliases.some(a => has(a) || (a.split(' ')[0].length > 2 && !generic.includes(a.split(' ')[0]) && has(a.split(' ')[0]))))
+    || stores.some(s => /^HMV /.test(s.name) && has('HMV'));
+  if (!named) {
+    if (stores.length > 1) stores = stores.filter(s => s.name !== 'HELLO82'); // HELLO82 is distributeur; de andere tag is de winkel
+    stores.forEach(s => { n += ' ' + s.name; });
+  }
+  if ((tags || []).some(t => /^lucky draw\b/i.test(String(t).trim())) && !/LUCKY DRAW/i.test(n)) n += ' LUCKY DRAW';
+  return n;
+}
 // Biasroom-titel -> Poca Cafe-stijl (regels: Notion "Biasroom-titel omzetten naar Poca Cafe-stijl")
 function biasroomPrefixMembers(name, group) {
   const parts = String(name || '').toUpperCase().split(' - ');
   if (parts.length > 1 && group && parts[0].trim() === String(group).toUpperCase().trim()) parts.shift();
   return parts.length > 1 ? parts[0].split(/\s*(?:&|,)\s*/).map(s => s.trim()).filter(Boolean) : [];
 }
-function biasroomToPocaTitle(name, group, member) {
+function biasroomToPocaTitle(name, group, member, tags) {
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (tags) name = biasroomNameWithTags(name, tags);
   let parts = String(name || '').toUpperCase().split(' - ');
   if (parts.length > 1 && group && parts[0].trim() === String(group).toUpperCase().trim()) parts.shift();
   const prefixMembers = parts.length > 1 ? parts.shift().split(/\s*(?:&|,)\s*/) : [];
@@ -684,7 +738,7 @@ window.selectBiasroomMatch = function(ri, idx) {
   const titleField = document.getElementById('new-title-' + ri);
   const memberField = document.getElementById('new-member-' + ri);
   const artistField = document.getElementById('new-artist-' + ri);
-  const shopTitle = biasroomToPocaTitle(el.dataset.name, el.dataset.group, el.dataset.member);
+  const shopTitle = biasroomToPocaTitle(el.dataset.name, el.dataset.group, el.dataset.member, ((matchResults[ri].biasroomMatches || [])[idx] || {}).tags);
   if (titleField) { titleField.value = shopTitle; saveNewProductField(ri, 'title', shopTitle); }
   const brMember = (el.dataset.member || '').toUpperCase().trim();
   const shopMember = (brMember === 'GROUP' || biasroomPrefixMembers(el.dataset.name, el.dataset.group).length > 1) ? 'UNIT' : brMember === 'I.N' ? 'IN' : brMember === 'J-HOPE' ? 'JHOPE' : brMember;
