@@ -654,6 +654,7 @@ window.toggleNewProduct = function(ri) {
   const panel = document.getElementById('new-product-' + ri);
   if (!panel) return;
   if (!panel.classList.contains('open')) {
+    fetchBiasroomMatches(ri);
     openCropModal(ri);
     return;
   }
