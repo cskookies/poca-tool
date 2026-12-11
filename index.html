@@ -259,7 +259,7 @@ async function searchClip(base64, mediaType, filterMember) {
   const resp = await fetch(PROXY + '/search-clip', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ image_base64: base64, media_type: mediaType, filter_member: filterMember || null, filter_album: null })
+    body: JSON.stringify({ image_base64: base64, media_type: mediaType, filter_member: filterMember || null, filter_album: null, filter_group: document.getElementById('sessionGroupSelect')?.value || null })
   });
   const data = await resp.json();
   if (data.error) throw new Error(data.error);
