@@ -1069,7 +1069,8 @@ window.createProduct = async function(ri) {
   btn.disabled = true; btn.textContent = 'Watermark toevoegen...';
   try {
     const watermarkedBase64 = await applyWatermark(r.base64, r.mediaType);
-    const cleanBase64 = await applyWatermark(r.base64, r.mediaType, { watermark: false }).catch(() => null); // voor Drive; mislukt dit, dan gaat Shopify gewoon door
+    let cleanError = null;
+    const cleanBase64 = await applyWatermark(r.base64, r.mediaType, { watermark: false }).catch(e => { cleanError = e; return null; }); // voor Drive; mislukt dit, dan gaat Shopify gewoon door
     btn.textContent = 'Creating...';
     const skuResp = await fetch(PROXY + '/next-sku', { method: 'POST' });
     const skuData = await skuResp.json();
@@ -1118,6 +1119,7 @@ window.createProduct = async function(ri) {
     document.getElementById('new-product-msg-' + ri).innerHTML =
       '<p class="success-new">✓ Product created: ' + productData.product.title + '</p>';
     if (cleanBase64) saveToDrive(ri, cleanBase64, [artist, member, title, productData.product.variants?.[0]?.sku || nextSku]);
+    else document.getElementById('new-product-msg-' + ri).insertAdjacentHTML('beforeend', '<p style="font-size:13px;color:#c62828">Drive mislukt: foto zonder watermark maken lukte niet (' + escAttr(cleanError ? cleanError.message : 'onbekend') + ')</p>');
     btn.textContent = 'Created ✓';
   } catch(e) {
     document.getElementById('new-product-msg-' + ri).innerHTML =
@@ -1129,15 +1131,24 @@ window.createProduct = async function(ri) {
 function saveToDrive(ri, base64, parts) {
   const filename = parts.map(s => String(s || '').toUpperCase().replace(/[\\/:*?"<>|_]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean).join('_') + '.png';
   const msgEl = document.getElementById('new-product-msg-' + ri);
+  // Meteen een regel tonen, zodat je ziet dat Drive bezig is; die wordt straks vervangen door ✓ of een foutmelding
+  const line = document.createElement('p');
+  line.style.cssText = 'font-size:13px;color:#888';
+  line.textContent = 'Drive: bezig met opslaan...';
+  if (msgEl) msgEl.appendChild(line);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 90000);
   fetch(PROXY + '/drive-upload', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
     body: JSON.stringify({ image_base64: base64, media_type: 'image/png', filename })
-  }).then(resp => resp.json()).then(d => {
+  }).then(resp => resp.text().then(t => {
+    let d; try { d = JSON.parse(t); } catch (e) { throw new Error('proxy gaf geen JSON (status ' + resp.status + ')'); }
     if (d.error) throw new Error(d.error);
-    if (msgEl) msgEl.insertAdjacentHTML('beforeend', '<p style="font-size:13px;color:#2e7d32">✓ Ook in Drive: ' + escAttr(d.name) + '</p>');
-  }).catch(e => {
-    if (msgEl) msgEl.insertAdjacentHTML('beforeend', '<p style="font-size:13px;color:#c62828">Drive mislukt: ' + escAttr(e.message) + '</p>');
-  });
+    line.style.color = '#2e7d32'; line.textContent = '✓ Ook in Drive: ' + d.name;
+  })).catch(e => {
+    line.style.color = '#c62828';
+    line.textContent = 'Drive mislukt: ' + (e.name === 'AbortError' ? 'geen antwoord van de proxy binnen 90 seconden' : e.message);
+  }).finally(() => clearTimeout(timer));
 }
 window.toggleRefine = function(ri) { document.getElementById('refine-' + ri).classList.toggle('open'); };
 window.doRefine = async function(ri) {
