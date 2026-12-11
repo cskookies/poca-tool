@@ -508,7 +508,7 @@ async function confirmCrop() {
     const resp = await fetch(PROXY + '/match-photocard', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image_base64: r.rawScanBase64 || r.base64, media_type: r.rawScanMediaType || r.mediaType })
+      body: JSON.stringify({ image_base64: r.rawScanBase64 || r.base64, media_type: r.rawScanMediaType || r.mediaType, artist: (document.getElementById('new-artist-' + ri)?.value || '').trim() })
     });
     const data = await resp.json();
     const matches = data.matches || [];
@@ -537,8 +537,11 @@ window.selectBiasroomMatch = function(ri, idx) {
   const memberField = document.getElementById('new-member-' + ri);
   const artistField = document.getElementById('new-artist-' + ri);
   if (titleField) { titleField.value = el.dataset.name; saveNewProductField(ri, 'title', el.dataset.name); }
-  if (memberField) { memberField.value = el.dataset.member; saveNewProductField(ri, 'member', el.dataset.member); fetchLocation(ri); }
-  if (artistField) { artistField.value = el.dataset.group; saveNewProductField(ri, 'artist', el.dataset.group); }
+  const brMember = (el.dataset.member || '').toUpperCase().trim();
+  const shopMember = brMember === 'GROUP' ? 'UNIT' : brMember === 'I.N' ? 'IN' : brMember === 'J-HOPE' ? 'JHOPE' : brMember;
+  const shopArtist = (el.dataset.group || '').toUpperCase().trim();
+  if (memberField) { memberField.value = shopMember; saveNewProductField(ri, 'member', shopMember); }
+  if (artistField) { artistField.value = shopArtist; saveNewProductField(ri, 'artist', shopArtist); }
    fetchLocation(ri);
 };
 window.showBiasroomPreview = function(url) {
