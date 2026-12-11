@@ -120,11 +120,17 @@ const DOC='https://claude.ai/artifact/4xRfH4PcW3wDUWTmivKNJf';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=s=>s.toUpperCase().replace(/\./g,'').replace(/\s+/g,' ').trim();
-let preTouched=false,nameTouched=false;
+let preTouched=false,nameTouched=false,srcSlug=null;
 
 function fromUrl(u){
   const m=/^https:\/\/(www\.)?kpopping\.com\/profiles\/group\/([^/?#]+)/i.exec(u.trim());
   return m?decodeURIComponent(m[2]):null;
+}
+function slugName(slug){
+  // kpopping adds a number to some slugs (tomorrow-x-together2); only strip it from multi-word slugs, so GHOST9 or DAY6 stay intact
+  const parts=slug.split('-');
+  if(parts.length>1&&/^[a-z]{4,}\d+$/i.test(parts[parts.length-1]))parts[parts.length-1]=parts[parts.length-1].replace(/\d+$/,'');
+  return clean(parts.join(' '));
 }
 function suggestPrefix(n){
   const w=n.replace(/[^A-Z ]/g,'').split(' ').filter(Boolean);
@@ -182,11 +188,16 @@ function render(){
   $('copy').disabled=!ok;
   $('need').textContent=p.mem||'';
   $('copied').textContent='';
-  try{localStorage.setItem('ngDraft',JSON.stringify({url:$('url').value,name:$('name').value,pre:$('pre').value,type:s.type,mem:$('mem').value,promo:s.promo}))}catch(e){}
+  try{localStorage.setItem('ngDraft',JSON.stringify({srcSlug,nameTouched,preTouched,url:$('url').value,name:$('name').value,pre:$('pre').value,type:s.type,mem:$('mem').value,promo:s.promo}))}catch(e){}
 }
 $('url').addEventListener('input',()=>{
   const slug=fromUrl($('url').value);
-  if(slug&&!nameTouched){$('name').value=clean(slug.replace(/-/g,' '));}
+  if(slug&&srcSlug&&slug.toLowerCase()!==srcSlug.toLowerCase()){
+    // another group: start fresh, also over typed or restored values
+    nameTouched=preTouched=false;$('mem').value='';
+  }
+  if(slug)srcSlug=slug;
+  if(slug&&!nameTouched){$('name').value=slugName(slug);}
   if(slug&&!preTouched){$('pre').value=suggestPrefix(clean($('name').value));}
   render();
 });
@@ -197,7 +208,7 @@ $('copy').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText($('out').textContent);$('copied').textContent='Copied';}
   catch(e){const r=document.createRange();r.selectNodeContents($('out'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);$('copied').textContent='Selected: copy with Ctrl+C';}
 });
-try{const d=JSON.parse(localStorage.getItem('ngDraft')||'null');if(d){$('url').value=d.url||'';$('name').value=d.name||'';$('pre').value=d.pre||'';$('type').value=d.type||'boy group';$('mem').value=d.mem||'';$('promo').checked=!!d.promo;nameTouched=!!d.name;preTouched=!!d.pre;}}catch(e){}
+try{const d=JSON.parse(localStorage.getItem('ngDraft')||'null');if(d){$('url').value=d.url||'';$('name').value=d.name||'';$('pre').value=d.pre||'';$('type').value=d.type||'boy group';$('mem').value=d.mem||'';$('promo').checked=!!d.promo;srcSlug=d.srcSlug||fromUrl(d.url||'');nameTouched='nameTouched' in d?!!d.nameTouched:(!srcSlug&&!!d.name);preTouched='preTouched' in d?!!d.preTouched:(!srcSlug&&!!d.pre);}}catch(e){}
 render();
 }
 </script>
