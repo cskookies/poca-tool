@@ -191,6 +191,10 @@
         <option value="">— niet instellen —</option>
       </select>
     </div>
+    <div style="flex:1;min-width:220px;display:flex;align-items:center;gap:10px" title="Geldt voor elke kaart met Pre-order aangevinkt in deze batch. Addora gebruikt het als pre-orderdatum.">
+      <label for="sessionReleaseDate" style="font-size:13px;color:#121212;white-space:nowrap;font-weight:600">Release date (pre-orders):</label>
+      <input type="date" id="sessionReleaseDate" style="flex:1;padding:7px 8px;border:1px solid rgba(18,18,18,0.55);border-radius:0;font-family:'Assistant',sans-serif;font-size:13px;background:#fff">
+    </div>
   </div>
   <div class="upload-zone" id="dropzone" onclick="document.getElementById('fileInput').click()">
     <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
@@ -1213,6 +1217,9 @@ window.createProduct = async function(ri) {
     if (member) metafields.push({ namespace: 'custom', key: 'member', value: member, type: 'single_line_text_field' });
     if (location) metafields.push({ namespace: 'custom', key: 'location', value: location, type: 'single_line_text_field' });
        if (document.getElementById('new-preorder-' + ri).checked) metafields.push({ namespace: 'custom', key: 'pre_order', value: 'yes', type: 'single_line_text_field' });
+    const isPreorder = document.getElementById('new-preorder-' + ri).checked;
+    const releaseDate = (document.getElementById('sessionReleaseDate')?.value || '').trim(); // datum voor de hele batch, leeg = geen datum
+    if (isPreorder && /^\d{4}-\d{2}-\d{2}$/.test(releaseDate)) metafields.push({ namespace: 'custom', key: 'release_date', value: releaseDate, type: 'date' });
     const productResp = await fetch(PROXY + '/shopify/products.json', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -1247,6 +1254,7 @@ window.createProduct = async function(ri) {
     document.getElementById('csvBtn').style.display = 'block';
     document.getElementById('new-product-msg-' + ri).innerHTML =
       '<p class="success-new">✓ Product created: ' + productData.product.title + '</p>';
+    if (isPreorder) document.getElementById('new-product-msg-' + ri).insertAdjacentHTML('beforeend', releaseDate ? '<p style="font-size:13px;color:#6b6b6b">Release date: ' + escAttr(releaseDate) + '</p>' : '<p style="font-size:13px;color:#c62828">Geen release date ingevuld: Addora houdt deze kaart op voorraad tot hij een datum heeft.</p>');
     if (cleanBase64) saveToDrive(ri, cleanBase64, [artist, member, title, productData.product.variants?.[0]?.sku || nextSku]);
     else document.getElementById('new-product-msg-' + ri).insertAdjacentHTML('beforeend', '<p style="font-size:13px;color:#c62828">Drive mislukt: foto zonder watermark maken lukte niet (' + escAttr(cleanError ? cleanError.message : 'onbekend') + ')</p>');
     btn.textContent = 'Created ✓';
