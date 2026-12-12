@@ -645,6 +645,7 @@ function biasroomArtistGuess(ri) {
     });
     const data = await resp.json();
     if (token !== r.biasroomToken) return; // er loopt al een nieuwere zoekopdracht
+    if (!resp.ok || data.error) throw new Error(data.error || ('proxy gaf status ' + resp.status)); // fout tonen i.p.v. "Geen matches gevonden"
     r.biasroomMatches = (data.matches || []).slice(0, 3);
   } catch(e) {
     if (token !== r.biasroomToken) return;
