@@ -254,13 +254,15 @@ function normalizeOrientation(file) {
     const img = new Image();
     const objUrl = URL.createObjectURL(file);
     img.onload = () => {
+      // Max 2000 px aan de lange kant en JPEG: een volledige PNG werd te groot voor Cloudinary (max 10 MB)
+      const scale = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
       const canvas = document.createElement('canvas');
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
+      canvas.width = Math.round(img.naturalWidth * scale);
+      canvas.height = Math.round(img.naturalHeight * scale);
       const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(objUrl);
-      resolve(canvas.toDataURL('image/png').split(',')[1]);
+      resolve(canvas.toDataURL('image/jpeg', 0.92).split(',')[1]);
     };
     img.onerror = (e) => { URL.revokeObjectURL(objUrl); reject(e); };
     img.src = objUrl;
@@ -297,7 +299,7 @@ async function startBatch() {
       const best = matches[0] || null;
       matchResults.push({
         index: i, filename: files[i].name, base64: b64, mediaType: files[i].type,
-        rawScanBase64: normalizedRaw, rawScanMediaType: 'image/png',
+        rawScanBase64: normalizedRaw, rawScanMediaType: 'image/jpeg',
         best, alternatives: matches.slice(1, 4), url,
         skipped: !best, showingNewProduct: false,
         newStock: best ? best.stock : 0,
