@@ -196,14 +196,7 @@
       <input type="date" id="sessionReleaseDate" style="flex:1;padding:7px 8px;border:1px solid rgba(18,18,18,0.55);border-radius:0;font-family:'Assistant',sans-serif;font-size:13px;background:#fff">
     </div>
   </div>
-  <div id="pocopyBox" style="margin-bottom:1rem;background:#fff;border:1px solid rgba(18,18,18,0.3);border-radius:12px;padding:12px">
-    <p style="font-family:'Roboto',sans-serif;font-size:14px;font-weight:500;margin-bottom:8px">Pre-order-kopie van een kaart op voorraad</p>
-    <div style="display:flex;gap:8px">
-      <input type="text" id="pocopyInput" placeholder="Plak een SKU, of een gekopieerde rij (Photocard, SKU, Barcode)" style="flex:1;min-width:0;padding:8px;border:1px solid rgba(18,18,18,0.55);font-size:13px" onkeydown="if(event.key==='Enter')pocopyFind()">
-      <button onclick="pocopyFind()" style="padding:8px 16px;background:#121212;color:#fff;border:0;border-radius:10px;font-size:13px;cursor:pointer">Zoek</button>
-    </div>
-    <div id="pocopyResults"></div>
-  </div>
+  <p id="pocopyLink" style="margin:0 0 1rem;font-size:13px"><a href="preorder-copy.html" target="_blank">Pre-order-kopie van een kaart op voorraad: open de Pre-order-kopie pagina &rarr;</a></p>
   <div class="upload-zone" id="dropzone" onclick="document.getElementById('fileInput').click()">
     <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
     <p>Select your scanned photocards</p>
@@ -1270,120 +1263,6 @@ window.createProduct = async function(ri) {
     document.getElementById('new-product-msg-' + ri).innerHTML =
       '<p style="font-size:13px;color:#c62828">' + e.message + '</p>';
     btn.disabled = false; btn.textContent = 'Maak product';
-  }
-};
-// Pre-order-kopie: van een kaart die al op voorraad staat een apart pre-order-product maken.
-// Zelfde titel, artist, member, prijs en foto; nieuwe SKU, locatie en handle; tag pre-order,
-// custom.pre_order = yes en de release date van bovenaan. Het originele product verandert niet.
-const POCOPY_T = {"head": "Pre-order-kopie van een kaart op voorraad", "hint": "Plak een SKU, of een gekopieerde rij (Photocard, SKU, Barcode)", "find": "Zoek", "qty": "Aantal", "draft": "Draft", "make": "Maak pre-order-kopie", "searching": "Zoeken...", "none": "Geen kaart gevonden voor deze SKU of barcode.", "nosku": "Plak een SKU (6 cijfers) of een barcode.", "several": "meer dan één product heeft deze SKU, kies de juiste", "already": "Dit product is al een pre-order.", "stock": "op voorraad", "making": "Aanmaken...", "done": "Pre-order-kopie gemaakt", "nodate": "Geen release date ingevuld bovenaan: Addora houdt deze kopie op voorraad tot hij een datum heeft.", "date": "Release date", "loc": "Locatie", "fail": "Mislukt: "};
-let pocopyFound = [];
-async function pocopyGql(query, variables) {
-  const resp = await fetch(PROXY + '/shopify/graphql.json', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query, variables })
-  });
-  const d = await resp.json();
-  if (d.errors) throw new Error(typeof d.errors === 'string' ? d.errors : JSON.stringify(d.errors));
-  return d.data;
-}
-window.pocopyFind = async function() {
-  const out = document.getElementById('pocopyResults');
-  const raw = document.getElementById('pocopyInput').value;
-  const tokens = raw.split(/[\t\s]+/).map(t => t.trim()).filter(Boolean);
-  const sku = tokens.find(t => /^\d{6}$/.test(t)) || '';
-  const barcode = tokens.find(t => /^\d{7,14}$/.test(t) && t !== sku) || '';
-  if (!sku && !barcode) { out.innerHTML = '<p style="font-size:13px;color:#c62828;margin-top:8px">' + POCOPY_T.nosku + '</p>'; return; }
-  out.innerHTML = '<p style="font-size:13px;color:#6b6b6b;margin-top:8px">' + POCOPY_T.searching + '</p>';
-  try {
-    const q = sku ? 'sku:' + sku : 'barcode:' + barcode;
-    const d = await pocopyGql(`query($q: String!) { productVariants(first: 10, query: $q) { nodes { id sku barcode price inventoryQuantity
-      product { id title handle tags status featuredImage { url }
-        artist: metafield(namespace: "custom", key: "artist") { value }
-        member: metafield(namespace: "custom", key: "member") { value }
-        location: metafield(namespace: "custom", key: "location") { value } } } } }`, { q });
-    let hits = (d.productVariants.nodes || []).filter(v => !sku || v.sku === sku);
-    if (sku && barcode && hits.length > 1) { const byBc = hits.filter(v => v.barcode === barcode); if (byBc.length) hits = byBc; }
-    pocopyFound = hits;
-    if (!hits.length) { out.innerHTML = '<p style="font-size:13px;color:#c62828;margin-top:8px">' + POCOPY_T.none + '</p>'; return; }
-    out.innerHTML = (hits.length > 1 ? '<p style="font-size:13px;color:#c62828;margin-top:8px">SKU ' + escAttr(sku) + ': ' + POCOPY_T.several + '.</p>' : '') +
-      hits.map((v, i) => {
-        const p = v.product;
-        const isPre = (p.tags || []).some(t => t.toLowerCase() === 'pre-order');
-        return '<div style="display:flex;gap:10px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid #ffd9e4">' +
-          (p.featuredImage ? '<img src="' + escAttr(p.featuredImage.url) + '" style="width:48px;aspect-ratio:661/1051;object-fit:cover;border-radius:6px;border:1px solid rgba(18,18,18,0.15)">' : '') +
-          '<div style="flex:1;min-width:0;font-size:13px"><b>' + escAttr(p.title) + '</b><br><span style="color:#6b6b6b">SKU ' + escAttr(v.sku || '-') + ' · ' + escAttr(v.barcode || '-') + ' · ' + escAttr((p.artist && p.artist.value) || '') + ' ' + escAttr((p.member && p.member.value) || '') + ' · ' + v.inventoryQuantity + ' ' + POCOPY_T.stock + ' · ' + escAttr(p.status.toLowerCase()) + '</span>' +
-          (isPre ? '<br><span style="color:#c62828">' + POCOPY_T.already + '</span>' : '') +
-          '<div style="display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap">' +
-          '<label style="font-size:12px">' + POCOPY_T.qty + ' <input type="number" id="pocopy-qty-' + i + '" value="1" min="0" style="width:56px;padding:4px"></label>' +
-          '<label style="font-size:12px"><input type="checkbox" id="pocopy-draft-' + i + '" checked> ' + POCOPY_T.draft + '</label>' +
-          '<button id="pocopy-btn-' + i + '" onclick="pocopyMake(' + i + ')" style="padding:6px 12px;background:#121212;color:#fff;border:0;border-radius:10px;font-size:12px;cursor:pointer">' + POCOPY_T.make + '</button></div>' +
-          '<div id="pocopy-msg-' + i + '"></div></div></div>';
-      }).join('');
-  } catch (e) {
-    out.innerHTML = '<p style="font-size:13px;color:#c62828;margin-top:8px">' + POCOPY_T.fail + escAttr(e.message) + '</p>';
-  }
-};
-window.pocopyMake = async function(i) {
-  const v = pocopyFound[i]; if (!v) return;
-  const p = v.product;
-  const btn = document.getElementById('pocopy-btn-' + i);
-  const msg = document.getElementById('pocopy-msg-' + i);
-  const qty = parseInt(document.getElementById('pocopy-qty-' + i).value) || 0;
-  const isDraft = document.getElementById('pocopy-draft-' + i).checked;
-  const artist = (p.artist && p.artist.value) || '';
-  const member = (p.member && p.member.value) || '';
-  const releaseDate = (document.getElementById('sessionReleaseDate')?.value || '').trim();
-  btn.disabled = true; btn.textContent = POCOPY_T.making;
-  try {
-    // Nieuwe locatie en handle, net als bij een nieuwe kaart (zelfde sessietellers)
-    let location = '', handle = '';
-    if (member) {
-      const info = await (await fetch(PROXY + '/next-product-info', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ member, artist })
-      })).json();
-      if (info.location && info.prefix) {
-        const prefix = info.prefix;
-        if (sessionNextNum[prefix] === undefined) sessionNextNum[prefix] = parseInt(info.location.split('-')[1]);
-        location = prefix + '-' + String(sessionNextNum[prefix]).padStart(5, '0');
-        if (info.handle) {
-          const hBase = info.handle.split('-').slice(0, -1).join('-');
-          const hKey = 'h_' + hBase;
-          if (sessionNextNum[hKey] === undefined) sessionNextNum[hKey] = parseInt(info.handle.split('-').pop());
-          handle = hBase + '-' + sessionNextNum[hKey];
-        }
-      }
-    }
-    const skuData = await (await fetch(PROXY + '/next-sku', { method: 'POST' })).json();
-    if (!skuData.sku) throw new Error(skuData.error || 'no SKU');
-    const tags = (p.tags || []).filter(t => t.toLowerCase() !== 'pre-order').concat('pre-order');
-    const metafields = [];
-    if (artist) metafields.push({ namespace: 'custom', key: 'artist', value: artist, type: 'single_line_text_field' });
-    if (member) metafields.push({ namespace: 'custom', key: 'member', value: member, type: 'single_line_text_field' });
-    if (location) metafields.push({ namespace: 'custom', key: 'location', value: location, type: 'single_line_text_field' });
-    metafields.push({ namespace: 'custom', key: 'pre_order', value: 'yes', type: 'single_line_text_field' });
-    if (/^\d{4}-\d{2}-\d{2}$/.test(releaseDate)) metafields.push({ namespace: 'custom', key: 'release_date', value: releaseDate, type: 'date' });
-    const variant = { price: v.price || '0.00', inventory_management: 'shopify', inventory_policy: 'deny', inventory_quantity: qty, sku: skuData.sku };
-    const resp = await fetch(PROXY + '/shopify/products.json', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ product: {
-        title: p.title, handle: handle || undefined, status: isDraft ? 'draft' : 'active', vendor: 'Poca Cafe',
-        tags: tags.join(', '), variants: [variant],
-        images: p.featuredImage ? [{ src: p.featuredImage.url }] : [],
-        metafields
-      } })
-    });
-    const data = await resp.json();
-    if (data.errors) throw new Error(JSON.stringify(data.errors));
-    if (location) { const pre = location.split('-')[0]; if (sessionNextNum[pre] !== undefined) sessionNextNum[pre]++; }
-    if (handle) { const hKey = 'h_' + handle.split('-').slice(0, -1).join('-'); if (sessionNextNum[hKey] !== undefined) sessionNextNum[hKey]++; }
-    fetch(PROXY + '/index-single', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product_id: data.product.id }) }).catch(e => console.warn('Index:', e.message));
-    if (qty > 0) queueLabels([{ product_id: data.product.id, qty }]);
-    msg.innerHTML = '<p class="success-new">✓ ' + POCOPY_T.done + ': SKU ' + escAttr(skuData.sku) + (location ? ' · ' + POCOPY_T.loc + ' ' + escAttr(location) : '') + '</p>' +
-      (releaseDate ? '<p style="font-size:12px;color:#6b6b6b">' + POCOPY_T.date + ': ' + escAttr(releaseDate) + '</p>' : '<p style="font-size:12px;color:#c62828">' + POCOPY_T.nodate + '</p>');
-    btn.textContent = '✓';
-  } catch (e) {
-    msg.innerHTML = '<p style="font-size:12px;color:#c62828">' + POCOPY_T.fail + escAttr(e.message) + '</p>';
-    btn.disabled = false; btn.textContent = POCOPY_T.make;
   }
 };
 // Kopie zonder watermark (met edits) naar Google Drive: GROEP_MEMBER_TITEL_SKU.png. Los van Shopify: een fout hier raakt het product niet.
