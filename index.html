@@ -1131,6 +1131,7 @@ window.createProduct = async function(ri) {
       body: JSON.stringify({ product_id: productData.product.id })
     }).catch(e => console.warn('Index fout:', e.message));
     r.createdProductId = productData.product.id;
+    if (stock > 0) queueLabels([{ product_id: productData.product.id, qty: stock }]);
     document.getElementById('csvBtn').style.display = 'block';
     document.getElementById('new-product-msg-' + ri).innerHTML =
       '<p class="success-new">✓ Product created: ' + productData.product.title + '</p>';
@@ -1212,6 +1213,7 @@ async function saveAll() {
   const btn = document.getElementById('saveAllBtn');
   btn.disabled = true; btn.textContent = '0 of ' + toSave.length + ' saved...';
   savedProductsForCSV = [];
+  const labelItems = [];
   let saved = 0;
   for (const r of toSave) {
     try {
@@ -1229,15 +1231,26 @@ async function saveAll() {
       if (productData.product) {
         const delta = r.newStock - oldStock;
         if (delta !== 0) savedProductsForCSV.push({ product: productData.product, newStock: r.newStock, delta });
+        if (delta > 0) labelItems.push({ product_id: productData.product.id, qty: delta });
       }
       saved++; btn.textContent = saved + ' of ' + toSave.length + ' saved...';
     } catch(e) { console.error(r.filename, e); }
   }
   showToast('✓ ' + saved + ' products updated in Shopify!');
+  if (labelItems.length) queueLabels(labelItems);
   btn.disabled = false; btn.textContent = 'Save all to Shopify';
   if (savedProductsForCSV.length > 0) {
     document.getElementById('csvBtn').style.display = 'block';
   }
+}
+// Zet kaarten op de lijst "Labels to print" (dashboard), zodat je de labels ook later nog kunt printen.
+function queueLabels(items) {
+  return fetch(PROXY + '/label-queue/add', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ items })
+  }).then(r => r.json()).then(d => {
+    if (d.error || (d.failed && d.failed.length)) showToast('Not all cards made it to Labels to print');
+  }).catch(e => { console.warn('Labels to print:', e.message); showToast('Could not add to Labels to print'); });
 }
 async function downloadBarcodeCSV() {
   const newProducts = matchResults.filter(r => r.createdProductId);
@@ -1253,6 +1266,15 @@ async function downloadBarcodeCSV() {
     }
   }
   if (!savedProductsForCSV.length) { showToast('Geen producten om te exporteren'); return; }
+  // De product-JSON van Shopify heeft geen metafields: haal artist, member en location apart op
+  for (const p of savedProductsForCSV) {
+    if (Array.isArray(p.product.metafields)) continue;
+    try {
+      const mr = await fetch(PROXY + '/shopify/products/' + p.product.id + '/metafields.json?namespace=custom');
+      const md = await mr.json();
+      p.product.metafields = md.metafields || [];
+    } catch(e) {}
+  }
   const headers = [
     'Handle','Title','Body (HTML)','Vendor','Product Category','Type','Tags','Published',
     'Option1 Name','Option1 Value','Variant SKU','Variant Grams','Variant Inventory Tracker',
