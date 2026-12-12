@@ -96,6 +96,12 @@
   .new-product-panel .np-actions label { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: #121212; cursor: pointer; }
   .new-product-panel .np-actions input[type=checkbox] { width: auto; margin: 0; }
   .np-actions .create-btn { width: auto; flex: 1; min-width: 140px; }
+  /* Marktprijs-knoppen: openen zoekpagina's op verkoopsites in een nieuw tabblad */
+  .mk-label { font-size: 12px; color: #555; font-weight: 600; margin: 0 0 6px; }
+  .market-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .market-pills a { display: inline-flex; align-items: center; padding: 5px 11px; border: 1px solid #121212; border-radius: 40px; font-family: 'Roboto', sans-serif; font-size: 12px; font-weight: 500; color: #121212; text-decoration: none; background: #fff; }
+  .market-pills a:hover { background: #fadae7; }
+  .market-pills small { color: #888; margin-left: 4px; font-weight: 400; }
   .success-new { font-size: 13px; color: #2e7d32; background: #e8f5e9; padding: 8px 12px; border-radius: 10px; margin-top: 8px; }
   .alts { padding: 0 12px 10px; }
   .alts-label { font-size: 11px; color: #6b6b6b; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
@@ -393,10 +399,63 @@ function isDuplicate(ri) {
 function similarityLabel(sim) { return sim >= 0.7 ? 'high' : sim >= 0.5 ? 'medium' : 'low'; }
 function similarityText(sim) { return sim >= 0.7 ? 'High confidence' : sim >= 0.5 ? 'Medium confidence' : 'Low confidence'; }
 function escAttr(v) { return (v == null ? '' : String(v)).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+// Marktprijs-knoppen. Groep en lid in de taal van de site: Japans op Mercari Japan, Koreaans op Bunjang.
+// Ontbreekt een vertaling hieronder, dan wordt de Engelse naam gebruikt. Nieuwe groep? Hier namen toevoegen.
+const MARKET_NAMES = {
+  'ATEEZ': { ko: '에이티즈', ja: 'ATEEZ', members: {
+    HONGJOONG: ['홍중', 'ホンジュン'], SEONGHWA: ['성화', 'ソンファ'], YUNHO: ['윤호', 'ユノ'], YEOSANG: ['여상', 'ヨサン'],
+    SAN: ['산', 'サン'], MINGI: ['민기', 'ミンギ'], WOOYOUNG: ['우영', 'ウヨン'], JONGHO: ['종호', 'ジョンホ'] } },
+  'STRAY KIDS': { ko: '스트레이키즈', ja: 'Stray Kids', members: {
+    BANGCHAN: ['방찬', 'バンチャン'], LEEKNOW: ['리노', 'リノ'], CHANGBIN: ['창빈', 'チャンビン'], HYUNJIN: ['현진', 'ヒョンジン'],
+    HAN: ['한', 'ハン'], FELIX: ['필릭스', 'フィリックス'], SEUNGMIN: ['승민', 'スンミン'], IN: ['아이엔', 'アイエン'] } },
+  'BTS': { ko: '방탄소년단', ja: 'BTS', members: {
+    RM: ['알엠', 'ナムジュン'], JIN: ['진', 'ジン'], SUGA: ['슈가', 'ユンギ'], JHOPE: ['제이홉', 'ホソク'],
+    JIMIN: ['지민', 'ジミン'], V: ['뷔', 'テテ'], JUNGKOOK: ['정국', 'グク'] } },
+  'ENHYPEN': { ko: '엔하이픈', ja: 'ENHYPEN', members: {
+    JUNGWON: ['정원', 'ジョンウォン'], HEESEUNG: ['희승', 'ヒスン'], JAY: ['제이', 'ジェイ'], JAKE: ['제이크', 'ジェイク'],
+    SUNGHOON: ['성훈', 'ソンフン'], SUNOO: ['선우', 'ソヌ'], NIKI: ['니키', 'ニキ'] } },
+  'CORTIS': { ko: '코르티스', members: { MARTIN: ['마틴'], JAMES: ['제임스'], JUHOON: ['주훈'], SEONGHYEON: ['성현'], KEONHO: ['건호'] } },
+  'CRAVITY': { ko: '크래비티', members: { SERIM: ['세림'], ALLEN: ['앨런'], JUNGMO: ['정모'], WOOBIN: ['우빈'], WONJIN: ['원진'],
+    MINHEE: ['민희'], HYEONGJUN: ['형준'], TAEYOUNG: ['태영'], SEONGMIN: ['성민'] } }
+};
+function marketQueryParts(npf) {
+  const group = String(npf.artist || '').trim().toUpperCase();
+  const member = String(npf.member || '').trim().toUpperCase();
+  const names = MARKET_NAMES[group] || {};
+  // Ledennamen in de shop verschillen soms (Lee Know/Leeknow, I.N/IN): vergelijk zonder spaties en tekens
+  const m = (names.members || {})[member.replace(/[^A-Z]/g, '')] || [];
+  const isMember = member && member !== 'UNIT' && member !== 'GROUP';
+  const isUnit = member === 'UNIT';
+  // Titel zonder (haakjes) en leestekens; voor Japans/Koreaans alleen de eerste 4 woorden (lange zoektekst vindt daar vaak niets)
+  const words = String(npf.title || '').replace(/\([^)]*\)/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(/\s+/).filter(Boolean);
+  const pretty = s => s ? s.charAt(0) + s.slice(1).toLowerCase() : '';
+  return {
+    en: [group, isMember ? pretty(member) : '', words.join(' '), 'photocard'],
+    ja: [names.ja || group, isMember ? (m[1] || pretty(member)) : (isUnit ? 'ユニット' : ''), words.slice(0, 4).join(' '), 'トレカ'],
+    ko: [names.ko || group, isMember ? (m[0] || pretty(member)) : (isUnit ? '유닛' : ''), words.slice(0, 4).join(' '), '포카']
+  };
+}
+function marketPillsHtml(npf) {
+  const p = marketQueryParts(npf || {});
+  const q = parts => encodeURIComponent(parts.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim());
+  const sites = [
+    ['Mercari JP', '¥', 'https://jp.mercari.com/search?keyword=' + q(p.ja)],
+    ['Mercari US', '$', 'https://www.mercari.com/search/?keyword=' + q(p.en)],
+    ['Bunjang', '₩', 'https://m.bunjang.co.kr/search/products?q=' + q(p.ko)],
+    ['Vinted', '€', 'https://www.vinted.nl/catalog?search_text=' + q(p.en)],
+    ['eBay sold', '$', 'https://www.ebay.com/sch/i.html?_nkw=' + q(p.en) + '&LH_Sold=1&LH_Complete=1']
+  ];
+  return sites.map(s => '<a href="' + escAttr(s[2]) + '" target="_blank" rel="noopener">' + s[0] + '<small>' + s[1] + '</small></a>').join('');
+}
+function refreshMarketPills(ri) {
+  const el = document.getElementById('market-' + ri);
+  if (el && matchResults[ri]) el.innerHTML = marketPillsHtml(matchResults[ri].newProductForm);
+}
 window.saveNewProductField = function(ri, field, value) {
   if (!matchResults[ri]) return;
   if (!matchResults[ri].newProductForm) matchResults[ri].newProductForm = {};
   matchResults[ri].newProductForm[field] = value;
+  if (field === 'title' || field === 'artist' || field === 'member') refreshMarketPills(ri);
 };
 function renderResults() {
   const container = document.getElementById('results');
@@ -417,6 +476,7 @@ function renderResults() {
       '<div id="biasroom-matches-' + ri + '" style="margin-bottom:12px;display:none">' + '<p style="font-size:11px;color:#bbb;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Biasroom matches</p>' + '<div id="biasroom-list-' + ri + '" style="display:flex;flex-direction:column;gap:6px"></div></div>' + '<label>Productnaam</label><input type="text" id="new-title-' + ri + '" placeholder="e.g. GOLDEN HOUR PART 1 TOKTOQ POCA ALBUM" value="' + escAttr(npf.title) + '" oninput="saveNewProductField(' + ri + ',\'title\',this.value)">' +
       '<div class="np-row"><div><label>Prijs (EUR)</label><input type="number" id="new-price-' + ri + '" placeholder="3.00" step="0.01" min="0" value="' + escAttr(npf.price) + '" oninput="saveNewProductField(' + ri + ',\'price\',this.value)"></div>' +
       '<div><label>Aantal</label><input type="number" id="new-stock-' + ri + '" placeholder="1" min="0" value="' + escAttr(npf.stock) + '" oninput="saveNewProductField(' + ri + ',\'stock\',this.value)"></div></div>' +
+      '<p class="mk-label">Check market price</p><div class="market-pills" id="market-' + ri + '">' + marketPillsHtml(npf) + '</div>' +
       '<div class="np-chips">' +
       '<label class="np-chip">Artist<input type="text" id="new-artist-' + ri + '" placeholder="bijv. ATEEZ" value="' + escAttr(npf.artist) + '" oninput="saveNewProductField(' + ri + ',\'artist\',this.value); fetchLocation(' + ri + '); rerunBiasroomForArtist(' + ri + ')"></label>' +
       '<label class="np-chip">Member<input type="text" id="new-member-' + ri + '" placeholder="bijv. HONGJOONG" value="' + escAttr(npf.member) + '" oninput="saveNewProductField(' + ri + ',\'member\',this.value); fetchLocation(' + ri + ')"></label>' +
