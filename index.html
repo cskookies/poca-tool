@@ -754,7 +754,7 @@ function biasroomArtistGuess(ri) {
   if (!r) return;
   const artist = (artistOverride != null ? artistOverride : (document.getElementById('new-artist-' + ri)?.value || '')).trim();
   const token = r.biasroomToken = (r.biasroomToken || 0) + 1;
-  r.biasroomArtist = artist; r.biasroomMatches = null; r.biasroomError = null; r.biasroomSelected = null; r.biasroomLoading = true;
+  r.biasroomArtist = artist; r.biasroomMatches = null; r.biasroomError = null; r.biasroomSelected = null; r.biasroomLoading = true; r.unitMembers = null;
   renderBiasroomList(ri);
   try {
     const resp = await fetch(PROXY + '/match-photocard', {
@@ -898,10 +898,10 @@ function biasroomToPocaTitle(name, group, member, tags) {
       t = i >= 0 ? t.slice(0, i + 8) + ' ' + letter + t.slice(i + 8) : t.replace(/\s*$/, ' VERSION ' + letter + ' ');
     }
   }
-  // LUCKY DRAW achteraan, GROUP UNIT ervoor bij groepskaart
+  // LUCKY DRAW achteraan, UNIT ervoor bij groepskaart
   const hasLucky = / LUCKY DRAW(?= )/.test(t);
   t = t.replace(/ LUCKY DRAW(?= )/g, ' ');
-  if (isGroupCard) t += ' GROUP UNIT';
+  if (isGroupCard) t += ' UNIT';
   if (hasLucky) t += ' LUCKY DRAW';
   return t.replace(/_/g, ' ').replace(/\s+/g, ' ').replace(/^[\s:-]+|[\s:-]+$/g, '').trim();
 }
@@ -918,6 +918,9 @@ window.selectBiasroomMatch = function(ri, idx) {
   if (titleField) { titleField.value = shopTitle; saveNewProductField(ri, 'title', shopTitle); }
   const brMember = (el.dataset.member || '').toUpperCase().trim();
   const shopMember = (brMember === 'GROUP' || biasroomPrefixMembers(el.dataset.name, el.dataset.group).length > 1) ? 'UNIT' : brMember === 'I.N' ? 'IN' : brMember === 'J-HOPE' ? 'JHOPE' : brMember;
+  // Leden op een unitkaart (voor zoek-tags): namen uit de Biasroom-titel, of de hele groep als er geen namen staan
+  const unitNames = biasroomPrefixMembers(el.dataset.name, el.dataset.group);
+  matchResults[ri].unitMembers = shopMember === 'UNIT' ? { names: unitNames, wholeGroup: brMember === 'GROUP' && unitNames.length === 0 } : null;
   const shopArtist = (el.dataset.group || '').toUpperCase().trim();
   if (memberField) { memberField.value = shopMember; saveNewProductField(ri, 'member', shopMember); }
   if (artistField) { artistField.value = shopArtist; saveNewProductField(ri, 'artist', shopArtist); }
@@ -1213,6 +1216,14 @@ window.createProduct = async function(ri) {
     if (artist) tagsArr.push(toTitleCase(artist));
     if (member) tagsArr.push(toTitleCase(member));
        if (document.getElementById('new-preorder-' + ri).checked) tagsArr.push('pre-order');
+    // Unitkaart: ledennamen als tags, zodat zoeken op een lid ook zijn units vindt (collecties blijven member = X)
+    if (member.toUpperCase() === 'UNIT' && r.unitMembers) {
+      try {
+        const um = await fetch(PROXY + '/unit-member-tags', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ artist, names: r.unitMembers.names, wholeGroup: r.unitMembers.wholeGroup }) }).then(x => x.json());
+        (um.tags || []).forEach(t => { if (!tagsArr.includes(t)) tagsArr.push(t); });
+      } catch (e) { console.warn('Unit member tags failed', e); }
+    }
     const metafields = [];
     if (artist) metafields.push({ namespace: 'custom', key: 'artist', value: artist, type: 'single_line_text_field' });
     if (member) metafields.push({ namespace: 'custom', key: 'member', value: member, type: 'single_line_text_field' });
