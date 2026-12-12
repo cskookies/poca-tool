@@ -352,15 +352,17 @@ async function startBatch() {
   for (let i = 0; i < files.length; i++) {
     setDot(i, 'processing');
     updateProgress(i, files.length);
+    // Foto buiten de try inlezen: mislukt de Shopify-matching, dan houden Enhance en Biasroom toch de foto
+    let b64 = null, normalizedRaw = null;
     try {
-      const b64 = await toBase64(files[i]);
+      b64 = await toBase64(files[i]);
       const url = URL.createObjectURL(files[i]);
-      const normalizedRaw = await normalizeOrientation(files[i]); // FIX: EXIF-correcte volledige foto voor Biasroom
+      normalizedRaw = await normalizeOrientation(files[i]).catch(() => null); // FIX: EXIF-correcte volledige foto voor Biasroom; lukt dat niet, dan de originele foto
       const matches = await searchClip(b64, files[i].type, null);
       const best = matches[0] || null;
       matchResults.push({
         index: i, filename: files[i].name, base64: b64, mediaType: files[i].type,
-        rawScanBase64: normalizedRaw, rawScanMediaType: 'image/jpeg',
+        rawScanBase64: normalizedRaw || b64, rawScanMediaType: normalizedRaw ? 'image/jpeg' : files[i].type,
         best, alternatives: matches.slice(1, 4), url,
         skipped: !best, showingNewProduct: false,
         newStock: best ? best.stock : 0,
@@ -372,11 +374,13 @@ async function startBatch() {
     } catch(e) {
       const url = URL.createObjectURL(files[i]);
       matchResults.push({
-        index: i, filename: files[i].name, base64: null, mediaType: files[i].type,
+        index: i, filename: files[i].name, base64: b64, mediaType: files[i].type,
+        rawScanBase64: normalizedRaw || b64, rawScanMediaType: normalizedRaw ? 'image/jpeg' : files[i].type,
         best: null, alternatives: [], url, skipped: true, showingNewProduct: false,
-        newStock: 0, selectedInventoryItemId: null, error: e.message,
+        newStock: 0, selectedInventoryItemId: null, error: 'Matching mislukt: ' + ((e && e.message) || 'onbekende fout'),
         newProductForm: { title: '', artist: '', member: '', location: '', handle: '', price: '3.00', stock: '1', draft: true }
       });
+      queueAutoEnhance(matchResults[matchResults.length - 1]);
       setDot(i, 'error');
     }
     renderResults();
@@ -757,6 +761,7 @@ function biasroomArtistGuess(ri) {
   r.biasroomArtist = artist; r.biasroomMatches = null; r.biasroomError = null; r.biasroomSelected = null; r.biasroomLoading = true; r.unitMembers = null;
   renderBiasroomList(ri);
   try {
+    if (!(r.rawScanBase64 || r.base64)) throw new Error('geen foto van deze scan geladen. Laad de scan opnieuw.');
     const resp = await fetch(PROXY + '/match-photocard', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1009,6 +1014,7 @@ window.enhanceCrop = async function() {
     if (window.enhanceValue < 100) applyEnhanceBlend(true);
     btn.textContent = '↩ Origineel'; return;
   }
+  if (!r.base64) { alert('Enhancement failed: geen foto van deze scan geladen. Laad de scan opnieuw.'); return; }
   btn.textContent = '⏳ Bezig...'; btn.disabled = true;
   try {
     const resp = await fetch(PROXY + '/enhance', {
