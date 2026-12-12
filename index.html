@@ -129,6 +129,37 @@
   .crop-actions { display: flex; gap: 8px; margin-top: 14px; }
   .crop-confirm-btn { flex: 1; padding: 10px; background: #121212; color: #fff; border: 1px solid #121212; border-radius: 10px; font-size: 14px; font-family: 'Roboto', sans-serif; font-weight: 500; cursor: pointer; }
   .crop-cancel-btn { padding: 10px 16px; background: #ffd9e4; color: #121212; border: 1px solid #121212; border-radius: 10px; font-size: 14px; font-family: 'Roboto', sans-serif; cursor: pointer; }
+  /* Labels to print (in de tool): foto naast SKU en locatie, filter per scansessie */
+  .labels-box { background: #fff; border-radius: 10px; padding: 14px 12px; margin-top: 1.5rem; }
+  .labels-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
+  .labels-title { font-family: 'Roboto', sans-serif; font-size: 16px; font-weight: 500; }
+  .labels-count { font-size: 13px; color: #6b6b6b; margin-left: 6px; font-weight: 400; }
+  .labels-chev { font-size: 13px; color: #6b6b6b; }
+  .labels-body { margin-top: 12px; }
+  .lbl-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .lbl-chip { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; background: #fff; border: 1px solid rgba(18,18,18,0.3); border-radius: 40px; cursor: pointer; font-family: 'Assistant', sans-serif; color: #121212; text-align: left; }
+  .lbl-chip.on { border: 1.5px solid #121212; background: #ffd9e4; }
+  .lbl-chip-pics { display: flex; align-items: center; gap: 2px; font-size: 11px; color: #6b6b6b; }
+  .lbl-chip-pics img, .lbl-chip-pics span.ph { width: 22px; height: 32px; object-fit: cover; border-radius: 4px; background: #fadae7; display: block; }
+  .lbl-chip-t { display: block; font-size: 13px; font-weight: 600; line-height: 1.2; }
+  .lbl-chip-s { display: block; font-size: 12px; color: #6b6b6b; line-height: 1.2; }
+  .lbl-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; font-size: 13px; }
+  .lbl-bar label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .lbl-sort { padding: 6px 12px; background: #fff; color: #121212; border: 1px solid rgba(18,18,18,0.3); border-radius: 10px; font-size: 13px; cursor: pointer; margin-left: auto; }
+  .lbl-row { display: grid; grid-template-columns: 22px 64px minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid #ffd9e4; }
+  .lbl-photo { width: 64px; aspect-ratio: 661/1051; object-fit: cover; border-radius: 6px; background: #fadae7; border: 1px solid rgba(18,18,18,0.15); display: block; cursor: zoom-in; }
+  .lbl-sku { font-family: 'Roboto', sans-serif; font-size: 22px; font-weight: 500; letter-spacing: 0.5px; }
+  .lbl-loc { font-family: 'Roboto', sans-serif; font-size: 17px; }
+  .lbl-name { font-size: 12px; color: #6b6b6b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lbl-qty { font-size: 12px; color: #6b6b6b; text-align: right; }
+  .lbl-qty b { display: inline-block; background: #121212; color: #fff; border-radius: 40px; padding: 1px 8px; font-size: 12px; }
+  .lbl-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .lbl-actions button { flex: 1; min-width: 150px; padding: 11px; border-radius: 10px; font-size: 14px; font-weight: 500; cursor: pointer; border: 1px solid #121212; }
+  .lbl-dl { background: #121212; color: #fff; }
+  .lbl-done { background: #ffd9e4; color: #121212; }
+  .lbl-empty { font-size: 13px; color: #6b6b6b; padding: 10px 0; }
+  .lbl-foot { font-size: 12px; color: #6b6b6b; margin-top: 10px; }
+  .lbl-foot a { color: #121212; }
 </style>
 </head>
 <body>
@@ -175,6 +206,25 @@
   <div class="results" id="results"></div>
   <button class="save-all-btn" id="saveAllBtn" style="display:none" onclick="saveAll()">Save all to Shopify</button>
   <button class="save-all-btn" id="csvBtn" style="display:none;background:#ffd9e4;color:#121212;margin-top:8px" onclick="downloadBarcodeCSV()">📄 Download barcodes CSV</button>
+  <div class="labels-box" id="labelsBox">
+    <div class="labels-head" onclick="toggleLabels()">
+      <span class="labels-title">Labels to print<span class="labels-count" id="lblCount"></span></span>
+      <span class="labels-chev" id="lblChev">Hide ▲</span>
+    </div>
+    <div class="labels-body" id="lblBody">
+      <div class="lbl-chips" id="lblChips"></div>
+      <div class="lbl-bar">
+        <label><input type="checkbox" id="lblAll" checked onchange="lblSelectAll(this.checked)"> Select all</label>
+        <button class="lbl-sort" id="lblSort" onclick="lblFlipSort()"></button>
+      </div>
+      <div id="lblRows"></div>
+      <div class="lbl-actions">
+        <button class="lbl-dl" onclick="lblDownload()">Download CSV</button>
+        <button class="lbl-done" onclick="lblMarkPrinted()">Mark as printed</button>
+      </div>
+      <p class="lbl-foot">A new session starts after 30 minutes without a new card. Printed labels: <a href="/labels" target="_blank">Labels to print page</a>.</p>
+    </div>
+  </div>
 </div>
 <div class="toast" id="toast"></div>
 <script>
@@ -1250,6 +1300,7 @@ function queueLabels(items) {
     body: JSON.stringify({ items })
   }).then(r => r.json()).then(d => {
     if (d.error || (d.failed && d.failed.length)) showToast('Not all cards made it to Labels to print');
+    loadLabels();
   }).catch(e => { console.warn('Labels to print:', e.message); showToast('Could not add to Labels to print'); });
 }
 async function downloadBarcodeCSV() {
@@ -1337,6 +1388,127 @@ async function downloadBarcodeCSV() {
     showToast('Fout bij genereren CSV');
   }
 }
+// ===== Labels to print (in de tool) =====
+// Lijst uit poca-proxy (/api/label-queue). Foto naast SKU en locatie, net als op het label.
+// Filter per scansessie: nieuwe sessie na 30 minuten zonder nieuwe kaart.
+const LBL_GAP_MS = 30 * 60 * 1000;
+let lblItems = [], lblSessions = [], lblSession = 'all';
+let lblDesc = localStorage.getItem('lblSortDesc') !== '0';
+const lblUnchecked = new Set();
+function lblEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function lblSkuNum(r) { const n = parseInt(String(r.sku || '').replace(/\D/g, ''), 10); return isNaN(n) ? null : n; }
+function lblWhen(iso) {
+  const d = new Date(iso), tz = 'Asia/Seoul';
+  const day = x => x.toLocaleDateString('en-CA', { timeZone: tz });
+  const time = d.toLocaleTimeString('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit' });
+  const today = day(new Date()), yest = day(new Date(Date.now() - 864e5));
+  if (day(d) === today) return 'Today ' + time;
+  if (day(d) === yest) return 'Yesterday ' + time;
+  return d.toLocaleDateString('en-GB', { timeZone: tz, day: 'numeric', month: 'short' }) + ' ' + time;
+}
+function lblMakeSessions(items) {
+  const byTime = items.slice().sort((a, b) => new Date(a.created_at) - new Date(b.created_at) || a.id - b.id);
+  const out = [];
+  let cur = null, last = 0;
+  byTime.forEach(r => {
+    const t = new Date(r.created_at).getTime();
+    if (!cur || t - last > LBL_GAP_MS) { cur = { key: 's' + r.id, rows: [] }; out.push(cur); }
+    cur.rows.push(r); r._session = cur.key; last = t;
+  });
+  return out.reverse();
+}
+function lblName(r) { return [r.member, r.title].filter(Boolean).join(' · '); }
+function lblPic(r) { return r && r.image_url ? '<img src="' + lblEsc(r.image_url) + '" alt="">' : '<span class="ph"></span>'; }
+function lblVisible() {
+  const rows = lblItems.filter(r => lblSession === 'all' || r._session === lblSession);
+  return rows.sort((a, b) => {
+    const x = lblSkuNum(a), y = lblSkuNum(b);
+    if (x === null || y === null) return (x === null) - (y === null) || a.id - b.id;
+    return lblDesc ? y - x : x - y;
+  });
+}
+function lblRender() {
+  document.getElementById('lblCount').textContent = lblItems.length ? '(' + lblItems.length + ')' : '';
+  const chips = document.getElementById('lblChips');
+  if (lblSession !== 'all' && !lblSessions.find(s => s.key === lblSession)) lblSession = 'all';
+  chips.innerHTML = '';
+  const all = [{ key: 'all', t: 'All', n: lblItems.length }].concat(lblSessions.map(s => ({
+    key: s.key, t: lblWhen(s.rows[0].created_at), n: s.rows.length, first: s.rows[0], last: s.rows[s.rows.length - 1]
+  })));
+  if (lblSessions.length > 1 || lblSession !== 'all') all.forEach(s => {
+    const b = document.createElement('button');
+    b.className = 'lbl-chip' + (s.key === lblSession ? ' on' : '');
+    const firstName = s.first ? (s.first.member || s.first.location || s.first.sku || s.first.title || '') : '';
+    const lastName = s.last ? (s.last.member || s.last.location || s.last.sku || s.last.title || '') : '';
+    b.innerHTML = (s.first ? '<span class="lbl-chip-pics">' + lblPic(s.first) + '→' + lblPic(s.last) + '</span>' : '') +
+      '<span><span class="lbl-chip-t">' + lblEsc(s.t) + '</span><span class="lbl-chip-s">' + s.n + (s.n === 1 ? ' card' : ' cards') +
+      (s.first && s.n > 1 ? ' · ' + lblEsc(firstName) + ' to ' + lblEsc(lastName) : (s.first ? ' · ' + lblEsc(firstName) : '')) + '</span></span>';
+    b.onclick = () => { lblSession = s.key; lblRender(); };
+    chips.appendChild(b);
+  });
+  document.getElementById('lblSort').textContent = lblDesc ? 'SKU high → low ⇅' : 'SKU low → high ⇅';
+  const box = document.getElementById('lblRows');
+  const rows = lblVisible();
+  if (!rows.length) { box.innerHTML = '<p class="lbl-empty">No labels waiting. New and restocked cards show up here.</p>'; document.getElementById('lblAll').checked = false; return; }
+  box.innerHTML = rows.map(r =>
+    '<div class="lbl-row"><input type="checkbox" data-id="' + r.id + '"' + (lblUnchecked.has(r.id) ? '' : ' checked') + ' onchange="lblTick(' + r.id + ', this.checked)">' +
+    (r.image_url ? '<img class="lbl-photo" src="' + lblEsc(r.image_url) + '" alt="" onclick="window.open(this.src, \'_blank\')">' : '<span class="lbl-photo"></span>') +
+    '<div style="min-width:0"><div class="lbl-sku">' + lblEsc(r.sku || '—') + '</div><div class="lbl-loc">' + lblEsc(r.location || '—') + '</div>' +
+    '<div class="lbl-name">' + lblEsc(lblName(r)) + '</div></div>' +
+    '<div class="lbl-qty">' + (r.qty > 1 ? '<b>' + r.qty + '×</b>' : '') + '</div></div>'
+  ).join('');
+  document.getElementById('lblAll').checked = rows.every(r => !lblUnchecked.has(r.id));
+}
+function lblTick(id, on) { if (on) lblUnchecked.delete(id); else lblUnchecked.add(id); lblRender(); }
+function lblSelectAll(on) { lblVisible().forEach(r => on ? lblUnchecked.delete(r.id) : lblUnchecked.add(r.id)); lblRender(); }
+function lblFlipSort() { lblDesc = !lblDesc; localStorage.setItem('lblSortDesc', lblDesc ? '1' : '0'); lblRender(); }
+function lblChosen() { return lblVisible().filter(r => !lblUnchecked.has(r.id)).map(r => r.id); }
+function toggleLabels() {
+  const body = document.getElementById('lblBody'), open = body.style.display === 'none';
+  body.style.display = open ? '' : 'none';
+  document.getElementById('lblChev').textContent = open ? 'Hide ▲' : 'Show ▼';
+  localStorage.setItem('lblOpen', open ? '1' : '0');
+}
+async function lblApi(path, opts) {
+  const r = await fetch(path, Object.assign({ credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } }, opts || {}));
+  if (r.status === 401) throw new Error('login');
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+  return d;
+}
+async function loadLabels() {
+  try {
+    const d = await lblApi('/api/label-queue?show=open');
+    lblItems = d.items || [];
+    lblSessions = lblMakeSessions(lblItems);
+    lblRender();
+  } catch (e) {
+    document.getElementById('lblRows').innerHTML = '<p class="lbl-empty">' + (e.message === 'login'
+      ? 'Log in on poca-proxy to see this list.' : 'Could not load the list (' + lblEsc(e.message) + ').') + '</p>';
+  }
+}
+async function lblDownload() {
+  const ids = lblChosen();
+  if (!ids.length) { showToast('Pick at least one card'); return; }
+  try {
+    const d = await lblApi('/api/label-queue/csv', { method: 'POST', body: JSON.stringify({ ids }) });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([d.csv], { type: 'text/csv' }));
+    a.download = d.filename; document.body.appendChild(a); a.click(); a.remove();
+    showToast('CSV for ' + ids.length + (ids.length === 1 ? ' card' : ' cards'));
+  } catch (e) { showToast(e.message === 'login' ? 'Log in first' : 'Could not make the CSV'); }
+}
+async function lblMarkPrinted() {
+  const ids = lblChosen();
+  if (!ids.length) { showToast('Pick at least one card'); return; }
+  try {
+    await lblApi('/api/label-queue/printed', { method: 'POST', body: JSON.stringify({ ids, printed: true }) });
+    showToast(ids.length + (ids.length === 1 ? ' card' : ' cards') + ' marked as printed');
+    loadLabels();
+  } catch (e) { showToast(e.message === 'login' ? 'Log in first' : 'Could not mark as printed'); }
+}
+if (localStorage.getItem('lblOpen') === '0') { document.getElementById('lblBody').style.display = 'none'; document.getElementById('lblChev').textContent = 'Show ▼'; }
+loadLabels();
 function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg; t.classList.add('show');
