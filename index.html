@@ -831,10 +831,10 @@ function biasroomToPocaTitle(name, group, member, tags) {
       t = i >= 0 ? t.slice(0, i + 8) + ' ' + letter + t.slice(i + 8) : t.replace(/\s*$/, ' VERSION ' + letter + ' ');
     }
   }
-  // LUCKY DRAW achteraan, GROUP UNIT ervoor bij groepskaart
+  // LUCKY DRAW achteraan; ervoor GROUP UNIT (hele groep, geen namen in Biasroom-titel) of UNIT (2+ leden genoemd)
   const hasLucky = / LUCKY DRAW(?= )/.test(t);
   t = t.replace(/ LUCKY DRAW(?= )/g, ' ');
-  if (isGroupCard) t += ' GROUP UNIT';
+  if (isGroupCard) t += prefixMembers.length ? ' UNIT' : ' GROUP UNIT';
   if (hasLucky) t += ' LUCKY DRAW';
   return t.replace(/_/g, ' ').replace(/\s+/g, ' ').replace(/^[\s:-]+|[\s:-]+$/g, '').trim();
 }
