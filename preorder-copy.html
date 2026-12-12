@@ -65,8 +65,8 @@
 <script>
 const PROXY = 'https://poca-proxy.onrender.com';
 const ADMIN = 'https://admin.shopify.com/store/af8159-30/products/';
-const POCOPY_T = {"qty": "Aantal", "draft": "Draft", "make": "Maak pre-order-kopie", "searching": "Zoeken...", "none": "Geen kaart gevonden voor deze SKU of barcode.", "nosku": "Plak een SKU (6 cijfers) of een barcode.", "several": "meer dan één product heeft deze SKU, kies de juiste", "already": "Dit product is al een pre-order.", "stock": "op voorraad", "making": "Aanmaken...", "done": "Pre-order-kopie gemaakt", "nodate": "Geen release date ingevuld bovenaan: Addora houdt deze kopie op voorraad tot hij een datum heeft.", "date": "Release date", "loc": "Locatie", "fail": "Mislukt: ", "labelsFail": "Niet alle kaarten staan op Labels to print", "gets": "Kopie krijgt: nieuwe SKU, locatie en handle, tag pre-order", "withDate": "release date", "draftTag": "Draft", "activeTag": "Active"};
-const AUTO_LABEL = "Pre-order-aantal (automatisch) · later", AUTO_TITLE = "Komt later", OPEN_LABEL = "Open in Shopify";
+const POCOPY_T = {"qty": "Aantal", "draft": "Draft", "make": "Maak pre-order-kopie", "searching": "Zoeken...", "none": "Geen kaart gevonden voor deze SKU of barcode.", "nosku": "Plak een SKU (6 cijfers) of een barcode.", "several": "meer dan één product heeft deze SKU, kies de juiste", "already": "Dit product is al een pre-order.", "stock": "op voorraad", "making": "Aanmaken...", "done": "Pre-order-kopie gemaakt", "nodate": "Geen release date ingevuld bovenaan: Addora houdt deze kopie op voorraad tot hij een datum heeft.", "date": "Release date", "loc": "Locatie", "fail": "Mislukt: ", "labelsFail": "Niet alle kaarten staan op Labels to print", "gets": "Kopie krijgt: nieuwe SKU, locatie en handle, tag pre-order", "withDate": "release date", "draftTag": "Draft", "activeTag": "Active", "autoSave": "Opslaan op dit product", "autoSaving": "Opslaan...", "autoSaved": "Opgeslagen: als dit product uitverkocht raakt, gaat het vanzelf op pre-order, tot", "autoNoDate": "Er is een release date in de toekomst nodig: vul bovenaan de datum in en sla opnieuw op.", "autoOff": "Opgeslagen: automatische pre-order staat uit voor dit product.", "autoNow": "Huidig aantal"};
+const AUTO_LABEL = "Pre-order-aantal (automatisch)", AUTO_TITLE = "Als dit product uitverkocht raakt, gaat het vanzelf op pre-order, tot dit aantal", OPEN_LABEL = "Open in Shopify";
 
 // Losse pagina voor pre-order-kopieën: van een kaart die al op voorraad staat een apart pre-order-product maken.
 // Zelfde titel, artist, member, prijs en foto; nieuwe SKU, locatie en handle; tag pre-order,
@@ -122,7 +122,9 @@ window.pocopyFind = async function() {
       product { id title handle tags status featuredImage { url }
         artist: metafield(namespace: "custom", key: "artist") { value }
         member: metafield(namespace: "custom", key: "member") { value }
-        location: metafield(namespace: "custom", key: "location") { value } } } } }`, { q });
+        location: metafield(namespace: "custom", key: "location") { value }
+        rd: metafield(namespace: "custom", key: "release_date") { value }
+        pq: metafield(namespace: "custom", key: "preorder_qty") { value } } } } }`, { q });
     let hits = (d.productVariants.nodes || []).filter(v => !sku || v.sku === sku);
     if (sku && barcode && hits.length > 1) { const byBc = hits.filter(v => v.barcode === barcode); if (byBc.length) hits = byBc; }
     pocopyFound = hits;
@@ -143,7 +145,7 @@ window.pocopyFind = async function() {
           '<div class="row">' +
           '<label class="field">' + POCOPY_T.qty + '<input type="number" id="pocopy-qty-' + i + '" value="1" min="0" style="width:72px;text-align:center"></label>' +
           '<label style="display:flex;gap:6px;align-items:center;font-size:14px;padding-bottom:8px"><input type="checkbox" id="pocopy-draft-' + i + '" checked> ' + POCOPY_T.draft + '</label>' +
-          '<label class="field" style="color:#555" title="' + escAttr(AUTO_TITLE) + '">' + escAttr(AUTO_LABEL) + '<input type="number" disabled placeholder="10" style="width:120px;border-style:dashed;background:#f6f6f6"></label>' +
+          '<label class="field" title="' + escAttr(AUTO_TITLE) + '">' + escAttr(AUTO_LABEL) + '<span style="display:flex;gap:6px"><input type="number" id="pocopy-auto-' + i + '" min="0" value="' + escAttr((p.pq && p.pq.value) || '') + '" placeholder="10" style="width:90px"><button class="btn" style="padding:6px 12px;font-size:12px;background:#fff;color:#121212" id="pocopy-autobtn-' + i + '" onclick="pocopyAuto(' + i + ')">' + POCOPY_T.autoSave + '</button></span></label>' +
           '<span class="spacer"></span>' +
           '<button class="btn" id="pocopy-btn-' + i + '" onclick="pocopyMake(' + i + ')">' + POCOPY_T.make + '</button>' +
           '</div><div id="pocopy-msg-' + i + '"></div></div>';
@@ -151,6 +153,42 @@ window.pocopyFind = async function() {
   } catch (e) {
     out.innerHTML = '<p class="red">' + POCOPY_T.fail + escAttr(e.message) + '</p>';
   }
+};
+// Pre-order amount (auto): zet custom.preorder_qty (en de release date van bovenaan, als die is ingevuld)
+// op het BESTAANDE product. De proxy (auto-preorder.js) zet het product dan zelf op pre-order zodra het uitverkocht is.
+window.pocopyAuto = async function(i) {
+  const v = pocopyFound[i]; if (!v) return;
+  const p = v.product;
+  const btn = document.getElementById('pocopy-autobtn-' + i);
+  const msg = document.getElementById('pocopy-msg-' + i);
+  const raw = document.getElementById('pocopy-auto-' + i).value.trim();
+  const amount = raw === '' ? 0 : parseInt(raw, 10);
+  const topDate = (document.getElementById('sessionReleaseDate').value || '').trim();
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(topDate) ? topDate : ((p.rd && p.rd.value) || '');
+  if (amount > 0 && !(date > today)) { msg.innerHTML = '<p class="red">' + POCOPY_T.autoNoDate + '</p>'; return; }
+  btn.disabled = true; btn.textContent = POCOPY_T.autoSaving;
+  try {
+    if (amount > 0) {
+      const m = [{ ownerId: p.id, namespace: 'custom', key: 'preorder_qty', type: 'number_integer', value: String(amount) }];
+      if (/^\d{4}-\d{2}-\d{2}$/.test(topDate)) m.push({ ownerId: p.id, namespace: 'custom', key: 'release_date', type: 'date', value: topDate });
+      const d = await pocopyGql(`mutation($m: [MetafieldsSetInput!]!) { metafieldsSet(metafields: $m) { userErrors { message } } }`, { m });
+      const errs = d.metafieldsSet.userErrors || [];
+      if (errs.length) throw new Error(errs.map(e => e.message).join('; '));
+      p.pq = { value: String(amount) }; if (/^\d{4}-\d{2}-\d{2}$/.test(topDate)) p.rd = { value: topDate };
+      msg.innerHTML = '<p class="ok">✓ ' + POCOPY_T.autoSaved + ' ' + amount + ' (' + POCOPY_T.date + ' ' + escAttr(date) + ').</p>';
+    } else {
+      const d = await pocopyGql(`mutation($m: [MetafieldIdentifierInput!]!) { metafieldsDelete(metafields: $m) { userErrors { message } } }`,
+        { m: [{ ownerId: p.id, namespace: 'custom', key: 'preorder_qty' }] });
+      const errs = d.metafieldsDelete.userErrors || [];
+      if (errs.length) throw new Error(errs.map(e => e.message).join('; '));
+      p.pq = null;
+      msg.innerHTML = '<p class="ok">✓ ' + POCOPY_T.autoOff + '</p>';
+    }
+  } catch (e) {
+    msg.innerHTML = '<p class="red">' + POCOPY_T.fail + escAttr(e.message) + '</p>';
+  }
+  btn.disabled = false; btn.textContent = POCOPY_T.autoSave;
 };
 window.pocopyMake = async function(i) {
   const v = pocopyFound[i]; if (!v) return;
