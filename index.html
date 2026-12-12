@@ -950,18 +950,31 @@ function runEnhanceQueue() {
       r.enhancedBase64 = data.enhanced_base64;
       r.originalBase64 = job.b64; r.originalMediaType = job.type; r.originalUrl = job.url;
       return true;
-    }).catch(() => false).then(ok => {
+    }).catch(e => { job.r.autoEnhanceError = e.message; return false; }).then(ok => {
       enhanceActive--;
+      job.r.enhanceSettled = true;
       job.resolve(ok);
+      showAutoEnhanceStatus(cropState.ri);
       runEnhanceQueue();
     });
   }
 }
 // Bij openen bijsnijdvenster: knop en Enhance-slider kloppend maken, en Enhance-versie meteen tonen als die klaar is
+// Laat in het bijsnijdvenster zien of auto-Enhance nog bezig is of mislukt is (met de foutmelding)
+function showAutoEnhanceStatus(ri) {
+  const el = document.getElementById('cropEnhanceStatus');
+  const r = matchResults[ri];
+  if (!el || ri == null || cropState.ri !== ri || !r) return;
+  if (r.enhanced || r.enhancedBase64 || r.enhanceDeclined) { el.textContent = ''; return; }
+  if (r.autoEnhanceError) { el.style.color = '#c62828'; el.textContent = 'Auto-Enhance mislukt: ' + r.autoEnhanceError; return; }
+  if (r.enhancePromise && !r.enhanceSettled) { el.style.color = '#888'; el.textContent = 'Auto-Enhance bezig...'; return; }
+  el.textContent = '';
+}
 function syncCropEnhance(ri) {
   const r = matchResults[ri];
   const btn = document.getElementById('cropEnhanceBtn');
   if (!r || !btn) return;
+  showAutoEnhanceStatus(ri);
   btn.textContent = r.enhanced ? '↩ Origineel' : '✨ Enhance'; btn.disabled = false;
   if (r.cropped) return;
   if (r.enhanced) {
@@ -1507,6 +1520,7 @@ function showToast(msg) {
       <button class="crop-cancel-btn" id="cropEnhanceBtn" onclick="enhanceCrop()" style="background:#fff3e0;color:#e65100">✨ Enhance</button>
       <button class="crop-confirm-btn" onclick="confirmCrop()">Bevestigen ✓</button>
     </div>
+    <p id="cropEnhanceStatus" style="font-size:11px;color:#888;margin:8px 0 0;text-align:center"></p>
   </div>
 </div>
 </body>
