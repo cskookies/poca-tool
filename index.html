@@ -53,6 +53,10 @@
   .result-card.skipped .alts { opacity: 0.5; }
   .skip-prompt { padding: 10px 12px; border-top: 1px solid #ffd9e4; display: flex; align-items: center; gap: 8px; }
   .result-top { display: flex; flex-wrap: wrap; align-items: flex-start; }
+  .result-card.np-mode:not(.np-expanded) .pair-col ~ .pair-col, .result-card.np-mode:not(.np-expanded) .result-info, .result-card.np-mode:not(.np-expanded) .alts,
+  .result-card.np-mode:not(.np-expanded) .result-bottom, .result-card.np-mode:not(.np-expanded) .skip-prompt, .result-card.np-mode:not(.np-expanded) .refine-panel { display: none; }
+  .np-show { display: none; background: none; border: none; color: #6b6b6b; font-size: 12px; text-decoration: underline; cursor: pointer; padding: 4px 12px; }
+  .result-card.np-mode .np-show { display: block; }
   .pair { display: flex; gap: 8px; padding: 12px 0 12px 12px; flex-shrink: 0; }
   .pair-col { width: 130px; text-align: center; }
   .pair-img { width: 100%; aspect-ratio: 661/1051; object-fit: contain; background: #fadae7; border: 1px solid rgba(18,18,18,0.15); border-radius: 10px; cursor: zoom-in; display: block; }
@@ -475,6 +479,14 @@ window.saveNewProductField = function(ri, field, value) {
   matchResults[ri].newProductForm[field] = value;
   if (field === 'title' || field === 'artist' || field === 'member') refreshMarketPills(ri);
 };
+// + New product open: alleen de eigen foto tonen, voorraad-matches ingeklapt (knop klapt ze uit)
+function npShowBtn(ri) { return '<button type="button" class="np-show" onclick="toggleNpMatches(' + ri + ')">' + (matchResults[ri].npExpanded ? 'Voorraad-matches verbergen' : 'Voorraad-matches tonen') + '</button>'; }
+window.toggleNpMatches = function(ri) {
+  const r = matchResults[ri], card = document.getElementById('card-' + ri);
+  r.npExpanded = !r.npExpanded;
+  if (card) { card.classList.toggle('np-expanded', r.npExpanded); const b = card.querySelector('.np-show'); if (b) b.textContent = r.npExpanded ? 'Voorraad-matches verbergen' : 'Voorraad-matches tonen'; }
+};
+function setNpMode(ri, on) { const card = document.getElementById('card-' + ri); if (card) card.classList.toggle('np-mode', on); }
 function renderResults() {
   const container = document.getElementById('results');
   container.innerHTML = '';
@@ -483,7 +495,7 @@ function renderResults() {
     const sim = r.best ? r.best.similarity : 0;
     const isSkipped = r.skipped && !r.showingNewProduct;
     const dup = isDuplicate(ri);
-    card.className = 'result-card' + (r.best && !r.skipped ? ' confirmed' : '') + (isSkipped ? ' skipped' : '') + (dup ? ' duplicate' : '');
+    card.className = 'result-card' + (r.best && !r.skipped ? ' confirmed' : '') + (isSkipped ? ' skipped' : '') + (dup ? ' duplicate' : '') + (r.showingNewProduct ? ' np-mode' : '') + (r.npExpanded ? ' np-expanded' : '');
     card.id = 'card-' + ri;
     const memberOptions = '<option value="">All members</option>' + allMembers.map(m => '<option value="' + m + '">' + m + '</option>').join('');
     const refinePanel = '<div class="refine-panel" id="refine-' + ri + '">' +
@@ -523,7 +535,7 @@ function renderResults() {
         '<div class="pair-col"><div class="pair-empty">Geen match</div><p class="pair-label">Match</p></div></div>' +
         '<div class="result-info"><p class="result-filename">' + r.filename + '</p>' +
         '<p class="result-match" style="color:#aaa">No match found</p>' +
-        '<span class="badge nomatch">No match</span>' + dupBadge + '</div></div>' +
+        '<span class="badge nomatch">No match</span>' + dupBadge + '</div></div>' + npShowBtn(ri) +
         '<div class="result-bottom"><span style="font-size:12px;color:#aaa;flex:1">' + (r.error || '') + '</span>' +
         '<button class="new-product-btn" onclick="toggleNewProduct(' + ri + ')">+ New product</button>' +
         '<button class="refine-btn" onclick="toggleRefine(' + ri + ')">Refine</button>' +
@@ -543,7 +555,7 @@ function renderResults() {
         '<p class="result-stock" id="match-stock-' + ri + '">Current stock: <strong>' + r.best.stock + '</strong></p>' +
         skuLine(r.best) +
         '<span class="badge ' + similarityLabel(sim) + '">' + similarityText(sim) + ' · ' + Math.round(sim * 100) + '%</span>' + dupBadge +
-        '</div></div>' + altsHtml +
+        '</div></div>' + npShowBtn(ri) + altsHtml +
         '<div class="result-bottom">' +
         '<input type="number" class="stock-input" id="stock-' + ri + '" value="' + r.newStock + '" min="0" onchange="updateNewStock(' + ri + ', this.value)">' +
         '<button class="refine-btn" onclick="toggleRefine(' + ri + ')">Refine</button>' +
@@ -711,6 +723,7 @@ async function confirmCrop() {
   if (panel && !panel.classList.contains('open')) {
     panel.classList.add('open');
     r.showingNewProduct = true;
+    setNpMode(ri, true);
     const memberField = document.getElementById('new-member-' + ri);
     const sessionMember = document.getElementById('sessionMemberSelect')?.value;
     const detectedMember = sessionMember || detectMemberFromMatches(ri);
@@ -814,12 +827,6 @@ function renderBiasroomList(ri) {
   if (matchesDiv && listDiv && has) {
     matchesDiv.style.display = 'block';
     listDiv.innerHTML = biasroomListHtml(ri, r, 'br-match-');
-  }
-  const cropBox = document.getElementById('cropBiasroom');
-  const cropList = document.getElementById('cropBiasroomList');
-  if (cropBox && cropList && cropState.ri === ri) {
-    cropBox.style.display = has ? 'block' : 'none';
-    cropList.innerHTML = has ? biasroomListHtml(ri, r, 'crop-br-match-') : '';
   }
 }
 // Biasroom-tags die een winkel zijn (kleine letters, zoals in Biasroom). Naam in de titel = hoofdletters zonder tekst tussen haakjes,
@@ -963,6 +970,7 @@ window.toggleNewProduct = function(ri) {
   }
   panel.classList.toggle('open');
   matchResults[ri].showingNewProduct = panel.classList.contains('open');
+  setNpMode(ri, matchResults[ri].showingNewProduct);
 };
 const WATERMARK_URL = PROXY + '/watermark.png';
   document.getElementById('appVersion').textContent = 'versie ' + new Date(document.lastModified).toLocaleString('nl-NL', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
@@ -1806,10 +1814,6 @@ function showToast(msg) {
       document.getElementById('enhanceSlider').value = window.enhanceValue;
       document.getElementById('enhanceLabel').textContent = window.enhanceValue + '%';
     </script>
-        <div id="cropBiasroom" style="display:none;margin-top:12px;padding:10px;background:#fadae7;border-radius:10px">
-      <p style="font-size:11px;color:#121212;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Biasroom matches</p>
-      <div id="cropBiasroomList" style="display:flex;flex-direction:column;gap:6px"></div>
-    </div>
     <div class="crop-actions" style="flex-wrap:wrap">
       <button class="crop-cancel-btn" onclick="closeCropModal()">Annuleer</button>
       <button class="crop-cancel-btn" id="cropEnhanceBtn" onclick="enhanceCrop()" style="background:#fff3e0;color:#e65100">✨ Enhance</button>
@@ -1984,8 +1988,11 @@ function showToast(msg) {
     r.mediaType = 'image/png';
     r.url = wm.resultUrl;
     r.watermarkRemoved = true;
-    // An older Enhance version still has the watermark: drop it, so Enhance runs again on the clean photo
+    const wasEnhanced = !!r.enhanced, declinedBefore = !!r.enhanceDeclined;
+    // An older Enhance version still has the watermark: drop it
     r.enhancedBase64 = null; r.enhancePromise = null; r.enhanced = false; r.enhanceDeclined = true;
+    // Photo was not enhanced yet: run auto-Enhance on the clean photo (the crop popup shows it when ready)
+    if (!wasEnhanced && !declinedBefore) { r.enhanceDeclined = false; r.enhanceSettled = false; r.autoEnhanceError = null; queueAutoEnhance(r); }
     const scanImg = document.getElementById('scan-img-' + wm.ri);
     if (scanImg) scanImg.src = wm.resultUrl;
     closeModal();
