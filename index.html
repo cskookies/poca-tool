@@ -785,6 +785,16 @@ function biasroomArtistGuess(ri) {
   r.biasroomArtist = artist; r.biasroomMatches = null; r.biasroomError = null; r.biasroomSelected = null; r.biasroomLoading = true; r.unitMembers = null;
   renderBiasroomList(ri);
   try {
+    // Download van Biasroom (<code>-front-<tijd>.webp): de kaart staat al vast, dan geen CLIP-zoekopdracht
+    const fileCard = await biasroomCardFromFilename(r.filename);
+    if (token !== r.biasroomToken) return;
+    if (fileCard) {
+      r.biasroomMatches = [Object.assign({}, fileCard, { similarity: 1, fromFile: true })];
+      r.biasroomLoading = false;
+      renderBiasroomList(ri);
+      if (!r.fileCardApplied) { r.fileCardApplied = true; selectBiasroomMatch(ri, 0); }
+      return;
+    }
     if (!(r.rawScanBase64 || r.base64)) throw new Error('geen foto van deze scan geladen. Laad de scan opnieuw.');
     const resp = await fetch(PROXY + '/match-photocard', {
       method: 'POST',
@@ -802,6 +812,18 @@ function biasroomArtistGuess(ri) {
   r.biasroomLoading = false;
   renderBiasroomList(ri);
 }
+// Biasroom-code uit de bestandsnaam van een Biasroom-download, bv. cmvqu14fy00cmoy025pll36lo-front-1793883158274.webp
+const biasroomFileCards = {};
+async function biasroomCardFromFilename(name) {
+  const m = String(name || '').match(/(?:^|[^a-z0-9])(c[a-z0-9]{20,32})-(?:front|back)(?:-\d+)?(?: ?\(\d+\))?\.[a-z0-9]+$/i);
+  if (!m) return null;
+  const id = m[1].toLowerCase();
+  if (!(id in biasroomFileCards)) {
+    biasroomFileCards[id] = fetch(PROXY + '/biasroom-card?id=' + encodeURIComponent(id))
+      .then(resp => resp.ok ? resp.json() : null).then(d => (d && d.card) || null).catch(() => null);
+  }
+  return biasroomFileCards[id];
+}
 function biasroomListHtml(ri, r, idPrefix) {
   if (r.biasroomLoading) return '<p style="font-size:12px;color:#aaa;margin:0">Zoeken...</p>';
   if (r.biasroomError) return '<p style="font-size:12px;color:#c62828;margin:0">Fout: ' + r.biasroomError + '</p>';
@@ -812,7 +834,7 @@ function biasroomListHtml(ri, r, idPrefix) {
     '<img src="' + m.image_url + '" onclick="event.stopPropagation();showBiasroomPreview(\'' + m.image_url + '\')" style="width:44px;height:44px;object-fit:cover;border-radius:6px;flex-shrink:0;cursor:zoom-in" onerror="this.style.display=\'none\'">' +
     '<div style="flex:1;min-width:0">' +
     '<p style="font-size:12px;font-weight:600;color:#1a1a1a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0">' + m.name + '</p>' +
-    '<p style="font-size:11px;color:#888;margin:0">' + (m.member||'') + ' · ' + Math.round((m.similarity||0)*100) + '% match</p>' +
+    '<p style="font-size:11px;color:#888;margin:0">' + (m.member||'') + ' · ' + (m.fromFile ? 'from the file name' : Math.round((m.similarity||0)*100) + '% match') + '</p>' +
     biasroomTagsHtml(m.tags) +
     '</div></div>'
   ).join('');
