@@ -1800,7 +1800,7 @@ function showToast(msg) {
     <div class="crop-actions" style="flex-wrap:wrap">
       <button class="crop-cancel-btn" onclick="closeCropModal()">Annuleer</button>
       <button class="crop-cancel-btn" id="cropEnhanceBtn" onclick="enhanceCrop()" style="background:#fff3e0;color:#e65100">✨ Enhance</button>
-      <button class="crop-cancel-btn" onclick="openWatermarkModal(cropState.ri)" style="background:#e3f2fd;color:#0d47a1">🧽 Remove watermark</button>
+      <button class="crop-cancel-btn" onclick="openWatermarkModal(cropState.ri, document.getElementById('cropImg').src)" style="background:#e3f2fd;color:#0d47a1">🧽 Remove watermark</button>
       <button class="crop-confirm-btn" onclick="confirmCrop()">Bevestigen ✓</button>
     </div>
     <p id="cropEnhanceStatus" style="font-size:11px;color:#888;margin:8px 0 0;text-align:center"></p>
@@ -1967,7 +1967,6 @@ function showToast(msg) {
   function useResult() {
     const r = matchResults[wm.ri];
     if (!r || !wm.resultUrl) return;
-    const hadEnhance = !!r.enhanced;
     r.base64 = wm.resultUrl.split(',')[1];
     r.mediaType = 'image/png';
     r.url = wm.resultUrl;
@@ -1979,11 +1978,7 @@ function showToast(msg) {
     closeModal();
     // Opened from the crop popup: show the clean photo there, so cropping continues on it
     const cropModal = document.getElementById('cropModal');
-    if (cropModal && cropModal.style.display !== 'none' && cropState.ri === wm.ri) {
-      openCropModal(wm.ri);
-      // Watermark first, then the adjustments: Enhance runs again on the clean photo if it was on
-      if (hadEnhance && typeof window.enhanceCrop === 'function') window.enhanceCrop();
-    }
+    if (cropModal && cropModal.style.display !== 'none' && cropState.ri === wm.ri) openCropModal(wm.ri);
     if (typeof showToast === 'function') showToast('Watermark removed');
   }
 })();
