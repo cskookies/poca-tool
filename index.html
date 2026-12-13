@@ -179,6 +179,13 @@
     <p class="subtitle">Scan your photocards → AI matches → update stock in bulk</p>
   </div>
   <div style="margin-bottom:1rem;display:flex;gap:10px;flex-wrap:wrap">
+    <div style="flex:1;min-width:220px;display:flex;align-items:center;gap:10px" title="Import: elke nieuwe kaart krijgt de tag import, er komen geen labels in de printlijst, en Remove watermark staat in het bijsnijdvenster.">
+      <label for="sessionStockType" style="font-size:13px;color:#121212;white-space:nowrap;font-weight:600">Voorraad:</label>
+      <select id="sessionStockType" onchange="updateCropWatermarkBtn()" style="flex:1;padding:8px;border:1px solid rgba(18,18,18,0.55);border-radius:0;font-family:'Assistant',sans-serif;font-size:13px;background:#fff">
+        <option value="">Op voorraad</option>
+        <option value="import">Import (niet on hand)</option>
+      </select>
+    </div>
     <div style="flex:1;min-width:220px;display:flex;align-items:center;gap:10px">
       <label style="font-size:13px;color:#121212;white-space:nowrap;font-weight:600">Groep (alle nieuwe):</label>
       <select id="sessionGroupSelect" style="flex:1;padding:8px;border:1px solid rgba(18,18,18,0.55);border-radius:0;font-family:'Assistant',sans-serif;font-size:13px;background:#fff">
@@ -367,7 +374,7 @@ async function startBatch() {
         skipped: !best, showingNewProduct: false,
         newStock: best ? best.stock : 0,
         selectedInventoryItemId: best ? best.inventory_item_id : null,
-        newProductForm: { title: '', artist: '', member: '', location: '', handle: '', price: '3.00', stock: '1', draft: true }
+        newProductForm: { title: '', artist: '', member: '', location: '', handle: '', price: '3.00', stock: '1', draft: true, preorder: true }
       });
       queueAutoEnhance(matchResults[matchResults.length - 1]); // Enhance in de achtergrond, blokkeert de Shopify-matching niet
       setDot(i, best ? 'done' : 'error');
@@ -378,7 +385,7 @@ async function startBatch() {
         rawScanBase64: normalizedRaw || b64, rawScanMediaType: normalizedRaw ? 'image/jpeg' : files[i].type,
         best: null, alternatives: [], url, skipped: true, showingNewProduct: false,
         newStock: 0, selectedInventoryItemId: null, error: 'Matching mislukt: ' + ((e && e.message) || 'onbekende fout'),
-        newProductForm: { title: '', artist: '', member: '', location: '', handle: '', price: '3.00', stock: '1', draft: true }
+        newProductForm: { title: '', artist: '', member: '', location: '', handle: '', price: '3.00', stock: '1', draft: true, preorder: true }
       });
       queueAutoEnhance(matchResults[matchResults.length - 1]);
       setDot(i, 'error');
@@ -482,9 +489,9 @@ function renderResults() {
     const refinePanel = '<div class="refine-panel" id="refine-' + ri + '">' +
       '<label>Member</label><select id="refine-member-' + ri + '">' + memberOptions + '</select>' +
       '<button class="refine-search-btn" onclick="doRefine(' + ri + ')">Search again</button></div>';
-    const npf = r.newProductForm || (r.newProductForm = { title: '', artist: '', member: '', location: '', handle: '', price: '3.00', stock: '1', draft: true });
+    const npf = r.newProductForm || (r.newProductForm = { title: '', artist: '', member: '', location: '', handle: '', price: '3.00', stock: '1', draft: true, preorder: true });
     const newProductPanel = '<div class="new-product-panel' + (r.showingNewProduct ? ' open' : '') + '" id="new-product-' + ri + '">' +
-      '<div id="biasroom-matches-' + ri + '" style="margin-bottom:12px;display:none">' + '<p style="font-size:11px;color:#bbb;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Biasroom matches</p>' + '<div id="biasroom-list-' + ri + '" style="display:flex;flex-direction:column;gap:6px"></div></div>' + '<button type="button" onclick="openWatermarkModal(' + ri + ')" style="background:#fff3e0;color:#e65100;border:none;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;margin-bottom:10px">🧽 Remove watermark</button>' + '<label>Productnaam</label><input type="text" id="new-title-' + ri + '" placeholder="e.g. GOLDEN HOUR PART 1 TOKTOQ POCA ALBUM" value="' + escAttr(npf.title) + '" oninput="saveNewProductField(' + ri + ',\'title\',this.value)">' +
+      '<div id="biasroom-matches-' + ri + '" style="margin-bottom:12px;display:none">' + '<p style="font-size:11px;color:#bbb;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Biasroom matches</p>' + '<div id="biasroom-list-' + ri + '" style="display:flex;flex-direction:column;gap:6px"></div></div>' + '<label>Productnaam</label><input type="text" id="new-title-' + ri + '" placeholder="e.g. GOLDEN HOUR PART 1 TOKTOQ POCA ALBUM" value="' + escAttr(npf.title) + '" oninput="saveNewProductField(' + ri + ',\'title\',this.value)">' +
       '<div class="np-row"><div><label>Prijs (EUR)</label><input type="number" id="new-price-' + ri + '" placeholder="3.00" step="0.01" min="0" value="' + escAttr(npf.price) + '" oninput="saveNewProductField(' + ri + ',\'price\',this.value)"></div>' +
       '<div><label>Aantal</label><input type="number" id="new-stock-' + ri + '" placeholder="1" min="0" value="' + escAttr(npf.stock) + '" oninput="saveNewProductField(' + ri + ',\'stock\',this.value)"></div></div>' +
       '<p class="mk-label">Check market price</p><div class="market-pills" id="market-' + ri + '">' + marketPillsHtml(npf) + '</div>' +
@@ -604,9 +611,13 @@ function adjustZoom(delta) {
   slider.value = Math.min(parseInt(slider.max), Math.max(parseInt(slider.min), parseInt(slider.value) + delta));
   updateCrop();
 }
+// Import-batch (niet on hand): tag import, geen labels, Remove watermark in het bijsnijdvenster
+function isImportBatch() { return document.getElementById('sessionStockType')?.value === 'import'; }
+function updateCropWatermarkBtn() { const b = document.getElementById('cropWatermarkBtn'); if (b) b.style.display = isImportBatch() ? '' : 'none'; }
 function openCropModal(ri) {
   const r = matchResults[ri];
   cropState.ri = ri;
+  updateCropWatermarkBtn();
   cropState.offsetX = 0;
   cropState.offsetY = 0;
   const img = document.getElementById('cropImg');
@@ -1205,6 +1216,7 @@ window.createProduct = async function(ri) {
   const price = document.getElementById('new-price-' + ri).value;
   const stock = parseInt(document.getElementById('new-stock-' + ri).value) || 0;
   const isDraft = document.getElementById('new-draft-' + ri).checked;
+  const isImport = isImportBatch();
   const r = matchResults[ri];
   if (!title) { alert('Please enter a product name'); return; }
   const btn = document.querySelector('#new-product-' + ri + ' .create-btn');
@@ -1222,6 +1234,7 @@ window.createProduct = async function(ri) {
     if (artist) tagsArr.push(toTitleCase(artist));
     if (member) tagsArr.push(toTitleCase(member));
        if (document.getElementById('new-preorder-' + ri).checked) tagsArr.push('pre-order');
+    if (isImport) tagsArr.push('import');
     // Unitkaart: ledennamen als tags, zodat zoeken op een lid ook zijn units vindt (collecties blijven member = X)
     if (member.toUpperCase() === 'UNIT' && r.unitMembers) {
       try {
@@ -1268,7 +1281,7 @@ window.createProduct = async function(ri) {
       body: JSON.stringify({ product_id: productData.product.id })
     }).catch(e => console.warn('Index fout:', e.message));
     r.createdProductId = productData.product.id;
-    if (stock > 0) queueLabels([{ product_id: productData.product.id, qty: stock }]);
+    if (stock > 0 && !isImport) queueLabels([{ product_id: productData.product.id, qty: stock }]); // import: nog niet in huis, dus nog geen label
     document.getElementById('csvBtn').style.display = 'block';
     document.getElementById('new-product-msg-' + ri).innerHTML =
       '<p class="success-new">✓ Product created: ' + productData.product.title + '</p>';
@@ -1800,7 +1813,7 @@ function showToast(msg) {
     <div class="crop-actions" style="flex-wrap:wrap">
       <button class="crop-cancel-btn" onclick="closeCropModal()">Annuleer</button>
       <button class="crop-cancel-btn" id="cropEnhanceBtn" onclick="enhanceCrop()" style="background:#fff3e0;color:#e65100">✨ Enhance</button>
-      <button class="crop-cancel-btn" onclick="openWatermarkModal(cropState.ri, document.getElementById('cropImg').src)" style="background:#e3f2fd;color:#0d47a1">🧽 Remove watermark</button>
+      <button class="crop-cancel-btn" id="cropWatermarkBtn" onclick="openWatermarkModal(cropState.ri, document.getElementById('cropImg').src)" style="background:#e3f2fd;color:#0d47a1">🧽 Remove watermark</button>
       <button class="crop-confirm-btn" onclick="confirmCrop()">Bevestigen ✓</button>
     </div>
     <p id="cropEnhanceStatus" style="font-size:11px;color:#888;margin:8px 0 0;text-align:center"></p>
