@@ -1800,7 +1800,7 @@ function showToast(msg) {
     <div class="crop-actions" style="flex-wrap:wrap">
       <button class="crop-cancel-btn" onclick="closeCropModal()">Annuleer</button>
       <button class="crop-cancel-btn" id="cropEnhanceBtn" onclick="enhanceCrop()" style="background:#fff3e0;color:#e65100">✨ Enhance</button>
-      <button class="crop-cancel-btn" onclick="openWatermarkModal(cropState.ri)" style="background:#e3f2fd;color:#0d47a1">🧽 Remove watermark</button>
+      <button class="crop-cancel-btn" onclick="openWatermarkModal(cropState.ri, document.getElementById('cropImg').src)" style="background:#e3f2fd;color:#0d47a1">🧽 Remove watermark</button>
       <button class="crop-confirm-btn" onclick="confirmCrop()">Bevestigen ✓</button>
     </div>
     <p id="cropEnhanceStatus" style="font-size:11px;color:#888;margin:8px 0 0;text-align:center"></p>
@@ -1904,7 +1904,8 @@ function showToast(msg) {
     const m = document.getElementById('wmModal');
     if (m) m.style.display = 'none';
   }
-  window.openWatermarkModal = function(ri) {
+  // srcUrl: the photo the crop popup shows now (with Enhance), so the quality stays the same
+  window.openWatermarkModal = function(ri, srcUrl) {
     const r = matchResults[ri];
     if (!r || !r.base64) { alert('No photo loaded for this scan. Load the scan again.'); return; }
     ensureModal();
@@ -1917,7 +1918,7 @@ function showToast(msg) {
       document.getElementById('wmModal').style.display = 'flex';
     };
     img.onerror = () => alert('Could not open this photo.');
-    img.src = 'data:' + (r.mediaType || 'image/jpeg') + ';base64,' + r.base64;
+    img.src = srcUrl || ('data:' + (r.mediaType || 'image/jpeg') + ';base64,' + r.base64);
   };
   function padded(b, W, H) {
     const p = Math.max(4, Math.round(Math.min(W, H) * 0.006));
