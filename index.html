@@ -1058,12 +1058,7 @@ window.enhanceCrop = async function() {
   if (!r.base64) { alert('Enhancement failed: geen foto van deze scan geladen. Laad de scan opnieuw.'); return; }
   btn.textContent = '⏳ Bezig...'; btn.disabled = true;
   try {
-    const resp = await fetch(PROXY + '/enhance', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image_base64: r.base64, media_type: r.mediaType })
-    });
-    const data = await resp.json();
-    if (data.error) throw new Error(data.error);
+    const data = { enhanced_base64: await requestEnhance(r.base64, r.mediaType) };
     r.enhancedBase64 = data.enhanced_base64;
     r.originalBase64 = r.base64; r.originalMediaType = r.mediaType; r.originalUrl = r.url;
     r.enhanced = true; r.base64 = data.enhanced_base64; r.mediaType = 'image/png';
@@ -1087,6 +1082,32 @@ window.enhanceCrop = async function() {
     alert('Enhancement mislukt: ' + e.message);
   }
 };
+// Enhance (GFPGAN on Replicate) with scale 1 gives back half the size of the photo it gets, which made the photo blurry.
+// So: send the photo (max 1200 px), ask for scale 2, and draw the result back at the photo's own size (max 2000 px).
+const ENHANCE_IN_MAX = 1200, ENHANCE_OUT_MAX = 2000;
+function loadImgEl(src) {
+  return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('photo could not be opened')); i.src = src; });
+}
+async function requestEnhance(b64, type) {
+  const orig = await loadImgEl('data:' + (type || 'image/jpeg') + ';base64,' + b64);
+  const W0 = orig.naturalWidth, H0 = orig.naturalHeight, big = Math.max(W0, H0);
+  const draw = (img, w, h) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, 0, 0, w, h);
+    return c.toDataURL('image/png').split(',')[1];
+  };
+  const si = Math.min(1, ENHANCE_IN_MAX / big);
+  const input = draw(orig, Math.round(W0 * si), Math.round(H0 * si));
+  const resp = await fetch(PROXY + '/enhance', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ image_base64: input, media_type: 'image/png', scale: 2 })
+  });
+  const data = await resp.json().catch(() => ({ error: 'HTTP ' + resp.status }));
+  if (data.error || !data.enhanced_base64) throw new Error(data.error || 'no result');
+  const enh = await loadImgEl('data:image/png;base64,' + data.enhanced_base64);
+  const so = Math.min(1, ENHANCE_OUT_MAX / big);
+  return draw(enh, Math.round(W0 * so), Math.round(H0 * so));
+}
 // Auto-Enhance: bij Start matching elke scan in de achtergrond enhancen (max ENHANCE_CONCURRENCY tegelijk)
 const ENHANCE_CONCURRENCY = 2;
 const enhanceQueue = [];
@@ -1106,11 +1127,8 @@ function runEnhanceQueue() {
   while (enhanceActive < ENHANCE_CONCURRENCY && enhanceQueue.length) {
     const job = enhanceQueue.shift();
     enhanceActive++;
-    fetch(PROXY + '/enhance', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image_base64: job.b64, media_type: job.type })
-    }).then(resp => resp.json()).then(data => {
-      if (data.error || !data.enhanced_base64) throw new Error(data.error || 'geen resultaat');
+    requestEnhance(job.b64, job.type).then(enhanced => {
+      const data = { enhanced_base64: enhanced };
       const r = job.r;
       // Niet meer bruikbaar als de scan intussen is bijgesneden of al handmatig ge-enhanced
       if (r.cropped || r.enhanced || r.enhancedBase64 || r.base64 !== job.b64) return false;
