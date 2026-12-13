@@ -1797,9 +1797,10 @@ function showToast(msg) {
       <p style="font-size:11px;color:#121212;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">Biasroom matches</p>
       <div id="cropBiasroomList" style="display:flex;flex-direction:column;gap:6px"></div>
     </div>
-    <div class="crop-actions">
+    <div class="crop-actions" style="flex-wrap:wrap">
       <button class="crop-cancel-btn" onclick="closeCropModal()">Annuleer</button>
       <button class="crop-cancel-btn" id="cropEnhanceBtn" onclick="enhanceCrop()" style="background:#fff3e0;color:#e65100">✨ Enhance</button>
+      <button class="crop-cancel-btn" onclick="openWatermarkModal(cropState.ri)" style="background:#e3f2fd;color:#0d47a1">🧽 Remove watermark</button>
       <button class="crop-confirm-btn" onclick="confirmCrop()">Bevestigen ✓</button>
     </div>
     <p id="cropEnhanceStatus" style="font-size:11px;color:#888;margin:8px 0 0;text-align:center"></p>
@@ -1974,6 +1975,9 @@ function showToast(msg) {
     const scanImg = document.getElementById('scan-img-' + wm.ri);
     if (scanImg) scanImg.src = wm.resultUrl;
     closeModal();
+    // Opened from the crop popup: show the clean photo there, so cropping continues on it
+    const cropModal = document.getElementById('cropModal');
+    if (cropModal && cropModal.style.display !== 'none' && cropState.ri === wm.ri) openCropModal(wm.ri);
     if (typeof showToast === 'function') showToast('Watermark removed');
   }
 })();
