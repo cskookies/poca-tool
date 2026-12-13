@@ -1819,8 +1819,8 @@ function showToast(msg) {
     o.innerHTML =
       '<div style="background:#fff;border-radius:10px;padding:1.25rem;width:100%;max-width:520px;max-height:100%;overflow-y:auto">' +
       '<h3 style="margin:0 0 4px;font-size:16px">Remove watermark</h3>' +
-      '<p id="wm-hint" style="margin:0 0 10px;font-size:12px;color:#888">Drag a box over the watermark text. Add a second box for the logo if there is one.</p>' +
-      '<div style="text-align:center"><canvas id="wm-canvas" style="max-width:100%;max-height:60vh;touch-action:none;cursor:crosshair;border-radius:8px;background:#fadae7"></canvas></div>' +
+      '<p id="wm-hint" style="margin:0 0 10px;font-size:12px;color:#888">Drag a box over the watermark text. Add a second box for the logo if there is one. Drag a box to move it.</p>' +
+      '<div style="text-align:center"><canvas id="wm-canvas" role="img" aria-label="Photo: drag a box over the watermark" style="max-width:100%;max-height:60vh;touch-action:none;cursor:crosshair;border-radius:8px;background:#fadae7"></canvas></div>' +
       '<p id="wm-status" style="font-size:12px;margin:8px 0 0;min-height:16px;text-align:center;color:#888"></p>' +
       '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">' +
       '<button class="crop-cancel-btn" id="wm-cancel">Cancel</button>' +
@@ -1840,16 +1840,35 @@ function showToast(msg) {
       const rect = c.getBoundingClientRect();
       return { x: (e.clientX - rect.left) * c.width / rect.width, y: (e.clientY - rect.top) * c.height / rect.height };
     };
+    const hitBox = (p) => {
+      const t = Math.max(6, c.width / 100);
+      for (let i = wm.boxes.length - 1; i >= 0; i--) {
+        const b = wm.boxes[i];
+        if (p.x >= b.x - t && p.x <= b.x + b.w + t && p.y >= b.y - t && p.y <= b.y + b.h + t) return i;
+      }
+      return -1;
+    };
     c.onpointerdown = (e) => {
       if (wm.busy || wm.result) return;
       c.setPointerCapture(e.pointerId);
-      const p = pos(e); wm.drawing = { x0: p.x, y0: p.y, x1: p.x, y1: p.y }; draw();
+      const p = pos(e);
+      const i = hitBox(p);
+      if (i >= 0) { wm.moving = { i, dx: p.x - wm.boxes[i].x, dy: p.y - wm.boxes[i].y }; return; }
+      wm.drawing = { x0: p.x, y0: p.y, x1: p.x, y1: p.y }; draw();
     };
     c.onpointermove = (e) => {
-      if (!wm.drawing) return;
-      const p = pos(e); wm.drawing.x1 = p.x; wm.drawing.y1 = p.y; draw();
+      const p = pos(e);
+      if (wm.moving) {
+        const b = wm.boxes[wm.moving.i];
+        b.x = Math.min(Math.max(0, p.x - wm.moving.dx), c.width - b.w);
+        b.y = Math.min(Math.max(0, p.y - wm.moving.dy), c.height - b.h);
+        draw(); return;
+      }
+      if (!wm.drawing) { c.style.cursor = (!wm.busy && !wm.result && hitBox(p) >= 0) ? 'move' : 'crosshair'; return; }
+      wm.drawing.x1 = p.x; wm.drawing.y1 = p.y; draw();
     };
     c.onpointerup = () => {
+      if (wm.moving) { wm.moving = null; return; }
       if (!wm.drawing) return;
       const d = wm.drawing; wm.drawing = null;
       const b = { x: Math.min(d.x0, d.x1), y: Math.min(d.y0, d.y1), w: Math.abs(d.x1 - d.x0), h: Math.abs(d.y1 - d.y0) };
@@ -1864,7 +1883,7 @@ function showToast(msg) {
     el('retry').style.display = drawing ? 'none' : '';
     el('use').style.display = drawing ? 'none' : '';
     el('hint').textContent = drawing
-      ? 'Drag a box over the watermark text. Add a second box for the logo if there is one.'
+      ? 'Drag a box over the watermark text. Add a second box for the logo if there is one. Drag a box to move it.'
       : 'Check the result. Use it, or try again with other boxes.';
     el('status').textContent = '';
   }
@@ -1888,7 +1907,7 @@ function showToast(msg) {
     const r = matchResults[ri];
     if (!r || !r.base64) { alert('No photo loaded for this scan. Load the scan again.'); return; }
     ensureModal();
-    wm.ri = ri; wm.boxes = []; wm.drawing = null; wm.result = null; wm.resultUrl = null; wm.busy = false;
+    wm.ri = ri; wm.boxes = []; wm.drawing = null; wm.moving = null; wm.result = null; wm.resultUrl = null; wm.busy = false;
     const img = new Image();
     img.onload = () => {
       wm.orig = img;
