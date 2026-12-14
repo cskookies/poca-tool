@@ -203,7 +203,7 @@
       </select>
     </div>
     <div style="flex:1;min-width:220px;display:flex;align-items:center;gap:10px" title="Geldt voor elke kaart met Pre-order aangevinkt in deze batch. Addora gebruikt het als pre-orderdatum.">
-      <label for="sessionReleaseDate" style="font-size:13px;color:#121212;white-space:nowrap;font-weight:600">Release date (pre-orders):</label>
+      <label for="sessionReleaseDate" style="font-size:13px;color:#121212;white-space:nowrap;font-weight:600">Expected arrival in NL:</label>
       <input type="date" id="sessionReleaseDate" style="flex:1;padding:7px 8px;border:1px solid rgba(18,18,18,0.55);border-radius:0;font-family:'Assistant',sans-serif;font-size:13px;background:#fff">
     </div>
   </div>
@@ -516,7 +516,7 @@ function renderResults() {
       '<div class="np-actions">' +
       '<label><input type="checkbox" id="new-draft-' + ri + '"' + (npf.draft ? ' checked' : '') + ' onchange="saveNewProductField(' + ri + ',\'draft\',this.checked)">Draft</label>' +
       '<label><input type="checkbox" id="new-preorder-' + ri + '"' + (npf.preorder ? ' checked' : '') + ' onchange="saveNewProductField(' + ri + ',\'preorder\',this.checked)">Pre-order</label>' +
-      '<button class="create-btn" onclick="createProduct(' + ri + ')">Maak product</button></div>' +
+      '<button class="create-btn" onclick="createProduct(' + ri + ')">Create product</button></div>' +
       '<div id="new-product-msg-' + ri + '"></div></div>';
     const altsHtml = r.alternatives && r.alternatives.length ? (
       '<div class="alts"><p class="alts-label">Other possible matches</p><div class="alt-grid">' +
@@ -1347,7 +1347,7 @@ window.createProduct = async function(ri) {
   } catch(e) {
     document.getElementById('new-product-msg-' + ri).innerHTML =
       '<p style="font-size:13px;color:#c62828">' + e.message + '</p>';
-    btn.disabled = false; btn.textContent = 'Maak product';
+    btn.disabled = false; btn.textContent = 'Create product';
   }
 };
 // Kopie zonder watermark (met edits) naar Google Drive: GROEP_MEMBER_TITEL_SKU.png. Los van Shopify: een fout hier raakt het product niet.
@@ -1865,7 +1865,7 @@ function showToast(msg) {
       <button class="crop-cancel-btn" onclick="closeCropModal()">Annuleer</button>
       <button class="crop-cancel-btn" id="cropEnhanceBtn" onclick="enhanceCrop()" style="background:#fff3e0;color:#e65100">✨ Enhance</button>
       <button class="crop-cancel-btn" id="cropWatermarkBtn" onclick="openWatermarkModal(cropState.ri, document.getElementById('cropImg').src)" style="background:#e3f2fd;color:#0d47a1">🧽 Remove watermark</button>
-      <button class="crop-confirm-btn" onclick="confirmCrop()">Bevestigen ✓</button>
+      <button class="crop-confirm-btn" onclick="confirmCrop()">Confirm ✓</button>
     </div>
     <p id="cropEnhanceStatus" style="font-size:11px;color:#888;margin:8px 0 0;text-align:center"></p>
   </div>
