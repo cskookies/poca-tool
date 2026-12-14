@@ -824,6 +824,12 @@ async function biasroomCardFromFilename(name) {
   }
   return biasroomFileCards[id];
 }
+// Biasroom-prijzen (laatste verkoop en laatste aanbod), bijgewerkt bij elke Biasroom-import
+function biasroomPriceHtml(m) {
+  if (m.sold_price == null && m.listed_price == null) return '<p style="font-size:11px;color:#aaa;margin:2px 0 0">No price yet</p>';
+  const fmt = (v, cur) => v == null ? '–' : ((!cur || cur === 'USD') ? '$' : cur + ' ') + Number(v).toFixed(2);
+  return '<p style="font-size:12px;color:#1a1a1a;margin:2px 0 0">Sold: <b style="font-weight:600">' + fmt(m.sold_price, m.sold_currency) + '</b>&nbsp;&nbsp; Listed: <b style="font-weight:600">' + fmt(m.listed_price, m.listed_currency) + '</b></p>';
+}
 function biasroomListHtml(ri, r, idPrefix) {
   if (r.biasroomLoading) return '<p style="font-size:12px;color:#aaa;margin:0">Zoeken...</p>';
   if (r.biasroomError) return '<p style="font-size:12px;color:#c62828;margin:0">Fout: ' + r.biasroomError + '</p>';
@@ -835,6 +841,7 @@ function biasroomListHtml(ri, r, idPrefix) {
     '<div style="flex:1;min-width:0">' +
     '<p style="font-size:12px;font-weight:600;color:#1a1a1a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0">' + m.name + '</p>' +
     '<p style="font-size:11px;color:#888;margin:0">' + (m.member||'') + ' · ' + (m.fromFile ? 'from the file name' : Math.round((m.similarity||0)*100) + '% match') + '</p>' +
+    biasroomPriceHtml(m) +
     biasroomTagsHtml(m.tags) +
     '</div></div>'
   ).join('');
