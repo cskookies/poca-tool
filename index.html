@@ -1978,8 +1978,16 @@ function showToast(msg) {
     img.onload = () => {
       wm.orig = img;
       const c = el('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      // Biasroom puts its watermark in the same place on every photo: start with boxes there and remove at once.
+      // Try again shows the boxes so they can be moved (e.g. for a phone screenshot).
+      const W = img.naturalWidth, H = img.naturalHeight;
+      wm.boxes = [
+        { x: 0.33 * W, y: 0.84 * H, w: 0.34 * W, h: 0.05 * H },   // biasroom.com text
+        { x: 0.17 * W, y: 0.105 * H, w: 0.11 * W, h: 0.075 * H }  // small door logo
+      ];
       showStep('draw'); draw();
       document.getElementById('wmModal').style.display = 'flex';
+      runRemoval();
     };
     img.onerror = () => alert('Could not open this photo.');
     img.src = srcUrl || ('data:' + (r.mediaType || 'image/jpeg') + ';base64,' + r.base64);
