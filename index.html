@@ -1314,7 +1314,7 @@ window.createProduct = async function(ri) {
           status: isDraft ? 'draft' : 'active',
           tags: tagsArr.join(', '),
           variants: [{ price: price || '0.00', inventory_management: 'shopify', inventory_quantity: stock, sku: nextSku, weight: 2, weight_unit: 'g' }],
-          images: [{ attachment: watermarkedBase64, filename: r.filename.replace(/\.[^.]+$/, '') + '_wm.png' }],
+          images: [{ attachment: watermarkedBase64, filename: productImageName(artist, member, title, nextSku, r.filename) }],
           metafields
         }
       })
@@ -1350,6 +1350,11 @@ window.createProduct = async function(ri) {
     btn.disabled = false; btn.textContent = 'Create product';
   }
 };
+// Productfoto in Shopify: groep-lid-titel-SKU.png (bv. illit-minju-toki-yo-tomare-002990.png), niet de naam van het geüploade bestand.
+function productImageName(artist, member, title, sku, uploadName) {
+  const slug = [artist, member, title, sku].map(s => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')).filter(Boolean).join('-');
+  return (slug || String(uploadName || 'photo').replace(/\.[^.]+$/, '')) + '.png';
+}
 // Kopie zonder watermark (met edits) naar Google Drive: GROEP_MEMBER_TITEL_SKU.png. Los van Shopify: een fout hier raakt het product niet.
 function saveToDrive(ri, base64, parts) {
   const filename = parts.map(s => String(s || '').toUpperCase().replace(/[\\/:*?"<>|_]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean).join('_') + '.png';
@@ -1978,8 +1983,16 @@ function showToast(msg) {
     img.onload = () => {
       wm.orig = img;
       const c = el('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      // Biasroom puts its watermark in the same place on every photo: start with boxes there and remove at once.
+      // Try again shows the boxes so they can be moved (e.g. for a phone screenshot).
+      const W = img.naturalWidth, H = img.naturalHeight;
+      wm.boxes = [
+        { x: 0.33 * W, y: 0.84 * H, w: 0.34 * W, h: 0.05 * H },   // biasroom.com text
+        { x: 0.17 * W, y: 0.105 * H, w: 0.11 * W, h: 0.075 * H }  // small door logo
+      ];
       showStep('draw'); draw();
       document.getElementById('wmModal').style.display = 'flex';
+      runRemoval();
     };
     img.onerror = () => alert('Could not open this photo.');
     img.src = srcUrl || ('data:' + (r.mediaType || 'image/jpeg') + ';base64,' + r.base64);
