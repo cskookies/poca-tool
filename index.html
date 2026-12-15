@@ -1329,6 +1329,7 @@ window.createProduct = async function(ri) {
     });
     const productData = await productResp.json();
     if (productData.errors) throw new Error(JSON.stringify(productData.errors));
+    const catWarn = await setPhotocardCategory(productData.product.id); // Google-categorie, net als de 2 g; mislukt dit, dan blijft het product gewoon staan
     if (location) {
       const prefix = location.split('-')[0];
       if (sessionNextNum[prefix] !== undefined) sessionNextNum[prefix]++;
@@ -1348,6 +1349,7 @@ window.createProduct = async function(ri) {
     document.getElementById('csvBtn').style.display = 'block';
     document.getElementById('new-product-msg-' + ri).innerHTML =
       '<p class="success-new">✓ Product created: ' + productData.product.title + '</p>';
+    if (catWarn) document.getElementById('new-product-msg-' + ri).insertAdjacentHTML('beforeend', '<p style="font-size:13px;color:#c62828">Categorie niet gezet: ' + escAttr(catWarn) + '</p>');
     if (isPreorder) document.getElementById('new-product-msg-' + ri).insertAdjacentHTML('beforeend', releaseDate ? '<p style="font-size:13px;color:#6b6b6b">Release date: ' + escAttr(releaseDate) + '</p>' : '<p style="font-size:13px;color:#c62828">Geen release date ingevuld: Addora houdt deze kaart op voorraad tot hij een datum heeft.</p>');
     if (cleanBase64) saveToDrive(ri, cleanBase64, [artist, member, title, productData.product.variants?.[0]?.sku || nextSku]);
     else document.getElementById('new-product-msg-' + ri).insertAdjacentHTML('beforeend', '<p style="font-size:13px;color:#c62828">Drive mislukt: foto zonder watermark maken lukte niet (' + escAttr(cleanError ? cleanError.message : 'onbekend') + ')</p>');
@@ -1358,6 +1360,18 @@ window.createProduct = async function(ri) {
     btn.disabled = false; btn.textContent = 'Create product';
   }
 };
+// Nieuwe photocard meteen in Shopify-categorie Non-Sports Trading Cards (voor Google). Geeft een foutmelding terug, of '' als het gelukt is.
+async function setPhotocardCategory(productId) {
+  try {
+    const d = await fetch(PROXY + '/shopify/graphql.json', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: 'mutation($p: ProductUpdateInput!) { productUpdate(product: $p) { userErrors { message } } }',
+        variables: { p: { id: 'gid://shopify/Product/' + productId, category: 'gid://shopify/TaxonomyCategory/ae-2-2-3-3' } } })
+    }).then(x => x.json());
+    const errs = d.errors || d.data?.productUpdate?.userErrors || [];
+    return errs.length ? (typeof errs === 'string' ? errs : errs.map(e => e.message).join('; ')) : '';
+  } catch (e) { return e.message; }
+}
 // Productfoto in Shopify: groep-lid-titel-SKU.png (bv. illit-minju-toki-yo-tomare-002990.png), niet de naam van het geüploade bestand.
 function productImageName(artist, member, title, sku, uploadName) {
   const slug = [artist, member, title, sku].map(s => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')).filter(Boolean).join('-');
