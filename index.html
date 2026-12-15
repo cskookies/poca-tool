@@ -252,7 +252,7 @@
 <script>
 const PROXY = 'https://poca-proxy.onrender.com';
 // Groepen zoals in GROUP_PREFIXES in poca-proxy (index.js). Nieuwe groep? Hier ook toevoegen.
-const GROUPS = ['ATEEZ', 'STRAY KIDS', 'BTS', 'ENHYPEN', 'CLOSE YOUR EYES', 'CORTIS', 'CRAVITY', 'ILLIT', 'LE SSERAFIM', 'TOMORROW X TOGETHER'];
+const GROUPS = ['ATEEZ', 'STRAY KIDS', 'BTS', 'ENHYPEN', 'CLOSE YOUR EYES', 'CORTIS', 'CRAVITY', 'ILLIT', 'LE SSERAFIM', 'TOMORROW X TOGETHER', 'AESPA'];
 (function fillGroupSelect() {
   const sel = document.getElementById('sessionGroupSelect');
   if (sel) GROUPS.forEach(g => {
@@ -442,7 +442,9 @@ const MARKET_NAMES = {
   'LE SSERAFIM': { ko: '르세라핌', ja: 'ルセラフィム', members: {
     CHAEWON: ['채원', 'チェウォン'], SAKURA: ['사쿠라', 'サクラ'], YUNJIN: ['윤진', 'ユンジン'], KAZUHA: ['카즈하', 'カズハ'], EUNCHAE: ['은채', 'ウンチェ'] } },
   'TOMORROW X TOGETHER': { ko: '투모로우바이투게더', ja: 'TXT', members: {
-    SOOBIN: ['수빈', 'スビン'], YEONJUN: ['연준', 'ヨンジュン'], TAEHYUN: ['태현', 'テヒョン'], BEOMGYU: ['범규', 'ボムギュ'], HUENINGKAI: ['휴닝카이', 'ヒュニンカイ'] } }
+    SOOBIN: ['수빈', 'スビン'], YEONJUN: ['연준', 'ヨンジュン'], TAEHYUN: ['태현', 'テヒョン'], BEOMGYU: ['범규', 'ボムギュ'], HUENINGKAI: ['휴닝카이', 'ヒュニンカイ'] } },
+  'AESPA': { ko: '에스파', ja: 'エスパ', members: {
+    KARINA: ['카리나', 'カリナ'], GISELLE: ['지젤', 'ジゼル'], WINTER: ['윈터', 'ウィンター'], NINGNING: ['닝닝', 'ニンニン'] } }
 };
 function marketQueryParts(npf) {
   const group = String(npf.artist || '').trim().toUpperCase();
