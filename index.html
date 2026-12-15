@@ -252,7 +252,7 @@
 <script>
 const PROXY = 'https://poca-proxy.onrender.com';
 // Groepen zoals in GROUP_PREFIXES in poca-proxy (index.js). Nieuwe groep? Hier ook toevoegen.
-const GROUPS = ['ATEEZ', 'STRAY KIDS', 'BTS', 'ENHYPEN', 'CLOSE YOUR EYES', 'CORTIS', 'CRAVITY', 'ILLIT'];
+const GROUPS = ['ATEEZ', 'STRAY KIDS', 'BTS', 'ENHYPEN', 'CLOSE YOUR EYES', 'CORTIS', 'CRAVITY', 'ILLIT', 'LE SSERAFIM'];
 (function fillGroupSelect() {
   const sel = document.getElementById('sessionGroupSelect');
   if (sel) GROUPS.forEach(g => {
@@ -438,7 +438,9 @@ const MARKET_NAMES = {
   'CRAVITY': { ko: '크래비티', members: { SERIM: ['세림'], ALLEN: ['앨런'], JUNGMO: ['정모'], WOOBIN: ['우빈'], WONJIN: ['원진'],
     MINHEE: ['민희'], HYEONGJUN: ['형준'], TAEYOUNG: ['태영'], SEONGMIN: ['성민'] } },
   'ILLIT': { ko: '아일릿', ja: 'ILLIT', members: {
-    YUNAH: ['윤아', 'ユナ'], MINJU: ['민주', 'ミンジュ'], MOKA: ['모카', 'モカ'], WONHEE: ['원희', 'ウォンヒ'], IROHA: ['이로하', 'イロハ'] } }
+    YUNAH: ['윤아', 'ユナ'], MINJU: ['민주', 'ミンジュ'], MOKA: ['모카', 'モカ'], WONHEE: ['원희', 'ウォンヒ'], IROHA: ['이로하', 'イロハ'] } },
+  'LE SSERAFIM': { ko: '르세라핌', ja: 'ルセラフィム', members: {
+    CHAEWON: ['채원', 'チェウォン'], SAKURA: ['사쿠라', 'サクラ'], YUNJIN: ['윤진', 'ユンジン'], KAZUHA: ['카즈하', 'カズハ'], EUNCHAE: ['은채', 'ウンチェ'] } }
 };
 function marketQueryParts(npf) {
   const group = String(npf.artist || '').trim().toUpperCase();
