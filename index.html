@@ -1296,6 +1296,8 @@ window.createProduct = async function(ri) {
     const skuResp = await fetch(PROXY + '/next-sku', { method: 'POST' });
     const skuData = await skuResp.json();
     const nextSku = skuData.sku || undefined;
+    // Eigen barcode van 8 cijfers (vervangt Barcode Man); lukt dit niet, dan kan het later via Print labels.
+    const nextBarcode = await fetch(PROXY + '/next-barcode', { method: 'POST' }).then(x => x.json()).then(d => d.barcode).catch(() => undefined);
     const toTitleCase = str => str.trim().split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
     const tagsArr = ['Photocards'];
     if (artist) tagsArr.push(toTitleCase(artist));
@@ -1325,7 +1327,7 @@ window.createProduct = async function(ri) {
           title, handle: handle || undefined,
           status: isDraft ? 'draft' : 'active',
           tags: tagsArr.join(', '),
-          variants: [{ price: price || '0.00', inventory_management: 'shopify', inventory_quantity: stock, sku: nextSku, weight: 2, weight_unit: 'g' }],
+          variants: [{ price: price || '0.00', inventory_management: 'shopify', inventory_quantity: stock, sku: nextSku, barcode: nextBarcode, weight: 2, weight_unit: 'g' }],
           images: [{ attachment: watermarkedBase64, filename: productImageName(artist, member, title, nextSku, r.filename) }],
           metafields
         }
