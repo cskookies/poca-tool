@@ -192,18 +192,18 @@
     </div>
     <div style="flex:1;min-width:220px;display:flex;align-items:center;gap:10px">
       <label style="font-size:13px;color:#121212;white-space:nowrap;font-weight:600">Groep (alle nieuwe):</label>
-      <select id="sessionGroupSelect" style="flex:1;padding:8px;border:1px solid rgba(18,18,18,0.55);border-radius:0;font-family:'Assistant',sans-serif;font-size:13px;background:#fff">
+      <select id="sessionGroupSelect" style="flex:1;min-width:0;text-overflow:ellipsis;padding:8px;border:1px solid rgba(18,18,18,0.55);border-radius:0;font-family:'Assistant',sans-serif;font-size:13px;background:#fff">
         <option value="">— niet instellen —</option>
       </select>
     </div>
     <div style="flex:1;min-width:220px;display:flex;align-items:center;gap:10px">
       <label style="font-size:13px;color:#121212;white-space:nowrap;font-weight:600">Member (alle nieuwe):</label>
-      <select id="sessionMemberSelect" style="flex:1;padding:8px;border:1px solid rgba(18,18,18,0.55);border-radius:0;font-family:'Assistant',sans-serif;font-size:13px;background:#fff">
+      <select id="sessionMemberSelect" style="flex:1;min-width:0;text-overflow:ellipsis;padding:8px;border:1px solid rgba(18,18,18,0.55);border-radius:0;font-family:'Assistant',sans-serif;font-size:13px;background:#fff">
         <option value="">— niet instellen —</option>
       </select>
     </div>
     <div style="flex:1;min-width:220px;display:flex;align-items:center;gap:10px" title="Geldt voor elke kaart met Pre-order aangevinkt in deze batch. Addora gebruikt het als pre-orderdatum.">
-      <label for="sessionReleaseDate" style="font-size:13px;color:#121212;white-space:nowrap;font-weight:600">Release date (pre-orders):</label>
+      <label for="sessionReleaseDate" style="font-size:13px;color:#121212;white-space:nowrap;font-weight:600">Expected arrival in NL:</label>
       <input type="date" id="sessionReleaseDate" style="flex:1;padding:7px 8px;border:1px solid rgba(18,18,18,0.55);border-radius:0;font-family:'Assistant',sans-serif;font-size:13px;background:#fff">
     </div>
   </div>
@@ -252,7 +252,7 @@
 <script>
 const PROXY = 'https://poca-proxy.onrender.com';
 // Groepen zoals in GROUP_PREFIXES in poca-proxy (index.js). Nieuwe groep? Hier ook toevoegen.
-const GROUPS = ['ATEEZ', 'STRAY KIDS', 'BTS', 'ENHYPEN', 'CLOSE YOUR EYES', 'CORTIS', 'CRAVITY', 'ILLIT'];
+const GROUPS = ['ATEEZ', 'STRAY KIDS', 'BTS', 'ENHYPEN', 'CLOSE YOUR EYES', 'CORTIS', 'CRAVITY', 'ILLIT', 'LE SSERAFIM', 'TOMORROW X TOGETHER', 'AESPA', 'P1HARMONY', 'NMIXX', 'TWS'];
 (function fillGroupSelect() {
   const sel = document.getElementById('sessionGroupSelect');
   if (sel) GROUPS.forEach(g => {
@@ -438,7 +438,19 @@ const MARKET_NAMES = {
   'CRAVITY': { ko: '크래비티', members: { SERIM: ['세림'], ALLEN: ['앨런'], JUNGMO: ['정모'], WOOBIN: ['우빈'], WONJIN: ['원진'],
     MINHEE: ['민희'], HYEONGJUN: ['형준'], TAEYOUNG: ['태영'], SEONGMIN: ['성민'] } },
   'ILLIT': { ko: '아일릿', ja: 'ILLIT', members: {
-    YUNAH: ['윤아', 'ユナ'], MINJU: ['민주', 'ミンジュ'], MOKA: ['모카', 'モカ'], WONHEE: ['원희', 'ウォンヒ'], IROHA: ['이로하', 'イロハ'] } }
+    YUNAH: ['윤아', 'ユナ'], MINJU: ['민주', 'ミンジュ'], MOKA: ['모카', 'モカ'], WONHEE: ['원희', 'ウォンヒ'], IROHA: ['이로하', 'イロハ'] } },
+  'LE SSERAFIM': { ko: '르세라핌', ja: 'ルセラフィム', members: {
+    CHAEWON: ['채원', 'チェウォン'], SAKURA: ['사쿠라', 'サクラ'], YUNJIN: ['윤진', 'ユンジン'], KAZUHA: ['카즈하', 'カズハ'], EUNCHAE: ['은채', 'ウンチェ'] } },
+  'TOMORROW X TOGETHER': { ko: '투모로우바이투게더', ja: 'TXT', members: {
+    SOOBIN: ['수빈', 'スビン'], YEONJUN: ['연준', 'ヨンジュン'], TAEHYUN: ['태현', 'テヒョン'], BEOMGYU: ['범규', 'ボムギュ'], HUENINGKAI: ['휴닝카이', 'ヒュニンカイ'] } },
+  'AESPA': { ko: '에스파', ja: 'エスパ', members: {
+    KARINA: ['카리나', 'カリナ'], GISELLE: ['지젤', 'ジゼル'], WINTER: ['윈터', 'ウィンター'], NINGNING: ['닝닝', 'ニンニン'] } },
+  'P1HARMONY': { ko: '피원하모니', ja: 'ピーワンハーモニー', members: {
+    KEEHO: ['기호', 'キホ'], THEO: ['테오', 'テオ'], JIUNG: ['지웅', 'ジウン'], INTAK: ['인탁', 'インタク'], SOUL: ['소울', 'ソウル'], JONGSEOB: ['종섭', 'ジョンソプ'] } },
+  'NMIXX': { ko: '엔믹스', ja: 'エヌミックス', members: {
+    LILY: ['릴리', 'リリー'], HAEWON: ['해원', 'ヘウォン'], SULLYOON: ['설윤', 'ソリュン'], BAE: ['배이', 'ベイ'], JIWOO: ['지우', 'ジウ'], KYUJIN: ['규진', 'キュジン'] } },
+  'TWS': { ko: '투어스', ja: 'トゥアス', members: {
+    SHINYU: ['신유', 'シンユ'], DOHOON: ['도훈', 'ドフン'], YOUNGJAE: ['영재', 'ヨンジェ'], HANJIN: ['한진', 'ハンジン'], JIHOON: ['지훈', 'ジフン'], KYUNGMIN: ['경민', 'キョンミン'] } }
 };
 function marketQueryParts(npf) {
   const group = String(npf.artist || '').trim().toUpperCase();
@@ -516,7 +528,7 @@ function renderResults() {
       '<div class="np-actions">' +
       '<label><input type="checkbox" id="new-draft-' + ri + '"' + (npf.draft ? ' checked' : '') + ' onchange="saveNewProductField(' + ri + ',\'draft\',this.checked)">Draft</label>' +
       '<label><input type="checkbox" id="new-preorder-' + ri + '"' + (npf.preorder ? ' checked' : '') + ' onchange="saveNewProductField(' + ri + ',\'preorder\',this.checked)">Pre-order</label>' +
-      '<button class="create-btn" onclick="createProduct(' + ri + ')">Maak product</button></div>' +
+      '<button class="create-btn" onclick="createProduct(' + ri + ')">Create product</button></div>' +
       '<div id="new-product-msg-' + ri + '"></div></div>';
     const altsHtml = r.alternatives && r.alternatives.length ? (
       '<div class="alts"><p class="alts-label">Other possible matches</p><div class="alt-grid">' +
@@ -824,6 +836,12 @@ async function biasroomCardFromFilename(name) {
   }
   return biasroomFileCards[id];
 }
+// Biasroom-prijzen (laatste verkoop en laatste aanbod), bijgewerkt bij elke Biasroom-import
+function biasroomPriceHtml(m) {
+  if (m.sold_price == null && m.listed_price == null) return '<p style="font-size:11px;color:#aaa;margin:2px 0 0">No price yet</p>';
+  const fmt = (v, cur) => v == null ? '–' : ((!cur || cur === 'USD') ? '$' : cur + ' ') + Number(v).toFixed(2);
+  return '<p style="font-size:12px;color:#1a1a1a;margin:2px 0 0">Sold: <b style="font-weight:600">' + fmt(m.sold_price, m.sold_currency) + '</b>&nbsp;&nbsp; Listed: <b style="font-weight:600">' + fmt(m.listed_price, m.listed_currency) + '</b></p>';
+}
 function biasroomListHtml(ri, r, idPrefix) {
   if (r.biasroomLoading) return '<p style="font-size:12px;color:#aaa;margin:0">Zoeken...</p>';
   if (r.biasroomError) return '<p style="font-size:12px;color:#c62828;margin:0">Fout: ' + r.biasroomError + '</p>';
@@ -835,6 +853,7 @@ function biasroomListHtml(ri, r, idPrefix) {
     '<div style="flex:1;min-width:0">' +
     '<p style="font-size:12px;font-weight:600;color:#1a1a1a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0">' + m.name + '</p>' +
     '<p style="font-size:11px;color:#888;margin:0">' + (m.member||'') + ' · ' + (m.fromFile ? 'from the file name' : Math.round((m.similarity||0)*100) + '% match') + '</p>' +
+    biasroomPriceHtml(m) +
     biasroomTagsHtml(m.tags) +
     '</div></div>'
   ).join('');
@@ -1313,14 +1332,15 @@ window.createProduct = async function(ri) {
           title, handle: handle || undefined,
           status: isDraft ? 'draft' : 'active',
           tags: tagsArr.join(', '),
-          variants: [{ price: price || '0.00', inventory_management: 'shopify', inventory_quantity: stock, sku: nextSku }],
-          images: [{ attachment: watermarkedBase64, filename: r.filename.replace(/\.[^.]+$/, '') + '_wm.png' }],
+          variants: [{ price: price || '0.00', inventory_management: 'shopify', inventory_quantity: stock, sku: nextSku, weight: 2, weight_unit: 'g' }],
+          images: [{ attachment: watermarkedBase64, filename: productImageName(artist, member, title, nextSku, r.filename) }],
           metafields
         }
       })
     });
     const productData = await productResp.json();
     if (productData.errors) throw new Error(JSON.stringify(productData.errors));
+    const catWarn = await setPhotocardCategory(productData.product.id); // Google-categorie, net als de 2 g; mislukt dit, dan blijft het product gewoon staan
     if (location) {
       const prefix = location.split('-')[0];
       if (sessionNextNum[prefix] !== undefined) sessionNextNum[prefix]++;
@@ -1340,6 +1360,7 @@ window.createProduct = async function(ri) {
     document.getElementById('csvBtn').style.display = 'block';
     document.getElementById('new-product-msg-' + ri).innerHTML =
       '<p class="success-new">✓ Product created: ' + productData.product.title + '</p>';
+    if (catWarn) document.getElementById('new-product-msg-' + ri).insertAdjacentHTML('beforeend', '<p style="font-size:13px;color:#c62828">Categorie niet gezet: ' + escAttr(catWarn) + '</p>');
     if (isPreorder) document.getElementById('new-product-msg-' + ri).insertAdjacentHTML('beforeend', releaseDate ? '<p style="font-size:13px;color:#6b6b6b">Release date: ' + escAttr(releaseDate) + '</p>' : '<p style="font-size:13px;color:#c62828">Geen release date ingevuld: Addora houdt deze kaart op voorraad tot hij een datum heeft.</p>');
     if (cleanBase64) saveToDrive(ri, cleanBase64, [artist, member, title, productData.product.variants?.[0]?.sku || nextSku]);
     else document.getElementById('new-product-msg-' + ri).insertAdjacentHTML('beforeend', '<p style="font-size:13px;color:#c62828">Drive mislukt: foto zonder watermark maken lukte niet (' + escAttr(cleanError ? cleanError.message : 'onbekend') + ')</p>');
@@ -1347,9 +1368,26 @@ window.createProduct = async function(ri) {
   } catch(e) {
     document.getElementById('new-product-msg-' + ri).innerHTML =
       '<p style="font-size:13px;color:#c62828">' + e.message + '</p>';
-    btn.disabled = false; btn.textContent = 'Maak product';
+    btn.disabled = false; btn.textContent = 'Create product';
   }
 };
+// Nieuwe photocard meteen in Shopify-categorie Non-Sports Trading Cards (voor Google). Geeft een foutmelding terug, of '' als het gelukt is.
+async function setPhotocardCategory(productId) {
+  try {
+    const d = await fetch(PROXY + '/shopify/graphql.json', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: 'mutation($p: ProductUpdateInput!) { productUpdate(product: $p) { userErrors { message } } }',
+        variables: { p: { id: 'gid://shopify/Product/' + productId, category: 'gid://shopify/TaxonomyCategory/ae-2-2-3-3' } } })
+    }).then(x => x.json());
+    const errs = d.errors || d.data?.productUpdate?.userErrors || [];
+    return errs.length ? (typeof errs === 'string' ? errs : errs.map(e => e.message).join('; ')) : '';
+  } catch (e) { return e.message; }
+}
+// Productfoto in Shopify: groep-lid-titel-SKU.png (bv. illit-minju-toki-yo-tomare-002990.png), niet de naam van het geüploade bestand.
+function productImageName(artist, member, title, sku, uploadName) {
+  const slug = [artist, member, title, sku].map(s => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')).filter(Boolean).join('-');
+  return (slug || String(uploadName || 'photo').replace(/\.[^.]+$/, '')) + '.png';
+}
 // Kopie zonder watermark (met edits) naar Google Drive: GROEP_MEMBER_TITEL_SKU.png. Los van Shopify: een fout hier raakt het product niet.
 function saveToDrive(ri, base64, parts) {
   const filename = parts.map(s => String(s || '').toUpperCase().replace(/[\\/:*?"<>|_]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean).join('_') + '.png';
@@ -1865,7 +1903,7 @@ function showToast(msg) {
       <button class="crop-cancel-btn" onclick="closeCropModal()">Annuleer</button>
       <button class="crop-cancel-btn" id="cropEnhanceBtn" onclick="enhanceCrop()" style="background:#fff3e0;color:#e65100">✨ Enhance</button>
       <button class="crop-cancel-btn" id="cropWatermarkBtn" onclick="openWatermarkModal(cropState.ri, document.getElementById('cropImg').src)" style="background:#e3f2fd;color:#0d47a1">🧽 Remove watermark</button>
-      <button class="crop-confirm-btn" onclick="confirmCrop()">Bevestigen ✓</button>
+      <button class="crop-confirm-btn" onclick="confirmCrop()">Confirm ✓</button>
     </div>
     <p id="cropEnhanceStatus" style="font-size:11px;color:#888;margin:8px 0 0;text-align:center"></p>
   </div>
@@ -1978,8 +2016,16 @@ function showToast(msg) {
     img.onload = () => {
       wm.orig = img;
       const c = el('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      // Biasroom puts its watermark in the same place on every photo: start with boxes there and remove at once.
+      // Try again shows the boxes so they can be moved (e.g. for a phone screenshot).
+      const W = img.naturalWidth, H = img.naturalHeight;
+      wm.boxes = [
+        { x: 0.33 * W, y: 0.84 * H, w: 0.34 * W, h: 0.05 * H },   // biasroom.com text
+        { x: 0.17 * W, y: 0.105 * H, w: 0.11 * W, h: 0.075 * H }  // small door logo
+      ];
       showStep('draw'); draw();
       document.getElementById('wmModal').style.display = 'flex';
+      runRemoval();
     };
     img.onerror = () => alert('Could not open this photo.');
     img.src = srcUrl || ('data:' + (r.mediaType || 'image/jpeg') + ';base64,' + r.base64);
