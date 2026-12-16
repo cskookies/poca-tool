@@ -247,6 +247,9 @@ window.pocopyAuto = async function(i) {
       msg.innerHTML = '<p class="ok">✓ ' + POCOPY_T.autoSaved + ' ' + amount + ' (' + POCOPY_T.date + ' ' + escAttr(date) + ').</p>';
       made.push({ kind: 'amount', id: p.id, title: p.title, from: before, to: String(amount), date });
       saved = true;
+      // Labels to print: zoveel labels als het amount erbij is gekomen (nieuw of verhoogd)
+      const extra = amount - (parseInt(before, 10) || 0);
+      if (extra > 0) queueLabels([{ product_id: Number(String(p.id).split('/').pop()), qty: extra }]);
     } else {
       const d = await pocopyGql(`mutation($m: [MetafieldIdentifierInput!]!) { metafieldsDelete(metafields: $m) { userErrors { message } } }`,
         { m: [{ ownerId: p.id, namespace: 'custom', key: 'preorder_qty' }] });
