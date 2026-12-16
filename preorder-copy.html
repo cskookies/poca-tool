@@ -298,6 +298,7 @@ window.pocopyMake = async function(i) {
     }
     const skuData = await (await fetch(PROXY + '/next-sku', { method: 'POST' })).json();
     if (!skuData.sku) throw new Error(skuData.error || 'no SKU');
+    const nextBarcode = await fetch(PROXY + '/next-barcode', { method: 'POST' }).then(x => x.json()).then(d => d.barcode).catch(() => undefined);
     const tags = (p.tags || []).filter(t => t.toLowerCase() !== 'pre-order').concat('pre-order');
     const metafields = [];
     if (artist) metafields.push({ namespace: 'custom', key: 'artist', value: artist, type: 'single_line_text_field' });
@@ -305,7 +306,7 @@ window.pocopyMake = async function(i) {
     if (location) metafields.push({ namespace: 'custom', key: 'location', value: location, type: 'single_line_text_field' });
     metafields.push({ namespace: 'custom', key: 'pre_order', value: 'yes', type: 'single_line_text_field' });
     if (/^\d{4}-\d{2}-\d{2}$/.test(releaseDate)) metafields.push({ namespace: 'custom', key: 'release_date', value: releaseDate, type: 'date' });
-    const variant = { price: v.price || '0.00', inventory_management: 'shopify', inventory_policy: 'deny', inventory_quantity: qty, sku: skuData.sku };
+    const variant = { price: v.price || '0.00', inventory_management: 'shopify', inventory_policy: 'deny', inventory_quantity: qty, sku: skuData.sku, barcode: nextBarcode };
     const resp = await fetch(PROXY + '/shopify/products.json', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ product: {
