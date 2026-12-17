@@ -928,7 +928,7 @@ function biasroomPrefixMembers(name, group) {
   if (parts.length > 1 && group && parts[0].trim() === String(group).toUpperCase().trim()) parts.shift();
   return parts.length > 1 ? parts[0].split(/\s*(?:&|,)\s*/).map(s => s.trim()).filter(Boolean) : [];
 }
-function biasroomToPocaTitle(name, group, member, tags) {
+function biasroomToPocaTitle(name, group, member, tags, album) {
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (tags) name = biasroomNameWithTags(name, tags);
   let parts = String(name || '').toUpperCase().split(' - ');
@@ -945,6 +945,10 @@ function biasroomToPocaTitle(name, group, member, tags) {
   // beschermde woorden
   t = t.replace(/ POCA ALBUM(?= )/g, ' POCA_ALBUM').replace(/ META ALBUM(?= )/g, ' META_ALBUM').replace(/ FANS SHOP(?= )/g, ' FANS_SHOP');
   t = t.replace(/ (?:ALBUM|PHOTOCARDS?|INCLUSION|SHOP)(?= )/g, ' ');
+  // Biasroom-categorie OTHER weg; alleen houden als het midden in de albumnaam staat (bv. '& OTHER STORIES')
+  (String(album || '').toUpperCase().match(/(?<=[^A-Z])OTHER\s+[A-Z0-9]+/g) || [])
+    .forEach(p => { const w = p.split(/\s+/)[1]; t = t.replace(new RegExp(' OTHER ' + esc(w) + '(?= )', 'g'), ' OTHER_' + w); });
+  t = t.replace(/ OTHER(?= )/g, ' ');
   t = t.replace(/ UNIT(?= )/g, ' ');
   if (isGroupCard) t = t.replace(/ GROUP(?= )/g, ' ');
   // album : PART N
@@ -978,7 +982,7 @@ window.selectBiasroomMatch = function(ri, idx) {
   const titleField = document.getElementById('new-title-' + ri);
   const memberField = document.getElementById('new-member-' + ri);
   const artistField = document.getElementById('new-artist-' + ri);
-  const shopTitle = biasroomToPocaTitle(el.dataset.name, el.dataset.group, el.dataset.member, ((matchResults[ri].biasroomMatches || [])[idx] || {}).tags);
+  const shopTitle = biasroomToPocaTitle(el.dataset.name, el.dataset.group, el.dataset.member, ((matchResults[ri].biasroomMatches || [])[idx] || {}).tags, el.dataset.album);
   if (titleField) { titleField.value = shopTitle; saveNewProductField(ri, 'title', shopTitle); }
   const brMember = (el.dataset.member || '').toUpperCase().trim();
   const shopMember = (brMember === 'GROUP' || biasroomPrefixMembers(el.dataset.name, el.dataset.group).length > 1) ? 'UNIT' : brMember === 'I.N' ? 'IN' : brMember === 'J-HOPE' ? 'JHOPE' : brMember;
