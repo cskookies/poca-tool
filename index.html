@@ -252,7 +252,7 @@
 <script>
 const PROXY = 'https://poca-proxy.onrender.com';
 // Groepen zoals in GROUP_PREFIXES in poca-proxy (index.js). Nieuwe groep? Hier ook toevoegen.
-const GROUPS = ['ATEEZ', 'STRAY KIDS', 'BTS', 'ENHYPEN', 'CLOSE YOUR EYES', 'CORTIS', 'CRAVITY', 'ILLIT', 'LE SSERAFIM', 'TOMORROW X TOGETHER', 'AESPA', 'P1HARMONY', 'NMIXX', 'TWS', 'ITZY', 'SEVENTEEN'];
+const GROUPS = ['ATEEZ', 'STRAY KIDS', 'BTS', 'ENHYPEN', 'CLOSE YOUR EYES', 'CORTIS', 'CRAVITY', 'ILLIT', 'LE SSERAFIM', 'TOMORROW X TOGETHER', 'AESPA', 'P1HARMONY', 'NMIXX', 'TWS', 'ITZY', 'SEVENTEEN', 'WOODZ'];
 (function fillGroupSelect() {
   const sel = document.getElementById('sessionGroupSelect');
   if (sel) GROUPS.forEach(g => {
@@ -457,7 +457,9 @@ const MARKET_NAMES = {
   'SEVENTEEN': { ko: '세븐틴', ja: 'セブンティーン', members: {
     SCOUPS: ['에스쿱스', 'エスクプス'], JEONGHAN: ['정한', 'ジョンハン'], JOSHUA: ['조슈아', 'ジョシュア'], JUN: ['준', 'ジュン'],
     HOSHI: ['호시', 'ホシ'], WONWOO: ['원우', 'ウォヌ'], WOOZI: ['우지', 'ウジ'], DK: ['도겸', 'ドギョム'], MINGYU: ['민규', 'ミンギュ'],
-    THE: ['디에잇', 'ディエイト'], SEUNGKWAN: ['승관', 'スングァン'], VERNON: ['버논', 'バーノン'], DINO: ['디노', 'ディノ'] } }
+    THE: ['디에잇', 'ディエイト'], SEUNGKWAN: ['승관', 'スングァン'], VERNON: ['버논', 'バーノン'], DINO: ['디노', 'ディノ'] } },
+  'WOODZ': { ko: '우즈', ja: 'ウズ', members: {
+    WOODZ: ['우즈', 'ウズ'] } }
 };
 function marketQueryParts(npf) {
   const group = String(npf.artist || '').trim().toUpperCase();
@@ -465,7 +467,7 @@ function marketQueryParts(npf) {
   const names = MARKET_NAMES[group] || {};
   // Ledennamen in de shop verschillen soms (Lee Know/Leeknow, I.N/IN): vergelijk zonder spaties en tekens
   const m = (names.members || {})[member.replace(/[^A-Z]/g, '')] || [];
-  const isMember = member && member !== 'UNIT' && member !== 'GROUP';
+  const isMember = member && member !== 'UNIT' && member !== 'GROUP' && member !== group; // solo: naam niet dubbel
   const isUnit = member === 'UNIT';
   // Titel zonder (haakjes) en leestekens; voor Japans/Koreaans alleen de eerste 4 woorden (lange zoektekst vindt daar vaak niets)
   const words = String(npf.title || '').replace(/\([^)]*\)/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(/\s+/).filter(Boolean);
