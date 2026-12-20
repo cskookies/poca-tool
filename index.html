@@ -1123,7 +1123,7 @@ const ENHANCE_IN_MAX = 1200, ENHANCE_OUT_MAX = 2000;
 function loadImgEl(src) {
   return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('photo could not be opened')); i.src = src; });
 }
-async function requestEnhance(b64, type) {
+async function requestEnhance(b64, type, signal) {
   const orig = await loadImgEl('data:' + (type || 'image/jpeg') + ';base64,' + b64);
   const W0 = orig.naturalWidth, H0 = orig.naturalHeight, big = Math.max(W0, H0);
   const draw = (img, w, h) => {
@@ -1135,7 +1135,8 @@ async function requestEnhance(b64, type) {
   const input = draw(orig, Math.round(W0 * si), Math.round(H0 * si));
   const resp = await fetch(PROXY + '/enhance', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ image_base64: input, media_type: 'image/png', scale: 2 })
+    body: JSON.stringify({ image_base64: input, media_type: 'image/png', scale: 2 }),
+    signal
   });
   const data = await resp.json().catch(() => ({ error: 'HTTP ' + resp.status }));
   if (data.error || !data.enhanced_base64) throw new Error(data.error || 'no result');
@@ -1162,7 +1163,12 @@ function runEnhanceQueue() {
   while (enhanceActive < ENHANCE_CONCURRENCY && enhanceQueue.length) {
     const job = enhanceQueue.shift();
     enhanceActive++;
-    requestEnhance(job.b64, job.type).then(enhanced => {
+    job.r.enhanceStarted = true; // vanaf nu echt bezig (daarvoor in de wachtrij)
+    showAutoEnhanceStatus(cropState.ri);
+    // Na 4 minuten afbreken: anders blijft de plek bezet en blijft alles erna op "bezig" staan
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4 * 60 * 1000);
+    requestEnhance(job.b64, job.type, ctrl.signal).then(enhanced => {
       const data = { enhanced_base64: enhanced };
       const r = job.r;
       // Niet meer bruikbaar als de scan intussen is bijgesneden of al handmatig ge-enhanced
@@ -1170,7 +1176,8 @@ function runEnhanceQueue() {
       r.enhancedBase64 = data.enhanced_base64;
       r.originalBase64 = job.b64; r.originalMediaType = job.type; r.originalUrl = job.url;
       return true;
-    }).catch(e => { job.r.autoEnhanceError = e.message; return false; }).then(ok => {
+    }).catch(e => { job.r.autoEnhanceError = e.name === 'AbortError' ? 'duurde langer dan 4 minuten' : e.message; return false; }).then(ok => {
+      clearTimeout(timer);
       enhanceActive--;
       job.r.enhanceSettled = true;
       job.resolve(ok);
@@ -1187,7 +1194,7 @@ function showAutoEnhanceStatus(ri) {
   if (!el || ri == null || cropState.ri !== ri || !r) return;
   if (r.enhanced || r.enhancedBase64 || r.enhanceDeclined) { el.textContent = ''; return; }
   if (r.autoEnhanceError) { el.style.color = '#c62828'; el.textContent = 'Auto-Enhance mislukt: ' + r.autoEnhanceError; return; }
-  if (r.enhancePromise && !r.enhanceSettled) { el.style.color = '#888'; el.textContent = 'Auto-Enhance bezig...'; return; }
+  if (r.enhancePromise && !r.enhanceSettled) { el.style.color = '#888'; el.textContent = r.enhanceStarted ? 'Auto-Enhance bezig...' : 'Auto-Enhance in wachtrij...'; return; }
   el.textContent = '';
 }
 function syncCropEnhance(ri) {
