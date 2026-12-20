@@ -1123,34 +1123,68 @@ const ENHANCE_IN_MAX = 1200, ENHANCE_OUT_MAX = 2000;
 function loadImgEl(src) {
   return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('photo could not be opened')); i.src = src; });
 }
-async function requestEnhance(b64, type) {
+// Enhance via de wachtrij op de server: job starten, om de paar seconden vragen of hij klaar is, dan de foto ophalen.
+// Er blijft zo geen aanvraag minutenlang openstaan; mislukt GFPGAN, dan probeert de server het zelf opnieuw (max 3 pogingen).
+const ENHANCE_POLL_MS = 3000, ENHANCE_DEADLINE_MS = 12 * 60 * 1000;
+async function requestEnhance(b64, type, onStatus) {
   const orig = await loadImgEl('data:' + (type || 'image/jpeg') + ';base64,' + b64);
   const W0 = orig.naturalWidth, H0 = orig.naturalHeight, big = Math.max(W0, H0);
-  const draw = (img, w, h) => {
+  const draw = (img, w, h, fmt) => {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, 0, 0, w, h);
-    return c.toDataURL('image/png').split(',')[1];
+    return (fmt === 'jpeg' ? c.toDataURL('image/jpeg', 0.95) : c.toDataURL('image/png')).split(',')[1];
   };
   const si = Math.min(1, ENHANCE_IN_MAX / big);
-  const input = draw(orig, Math.round(W0 * si), Math.round(H0 * si));
-  const resp = await fetch(PROXY + '/enhance', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ image_base64: input, media_type: 'image/png', scale: 2 })
-  });
-  const data = await resp.json().catch(() => ({ error: 'HTTP ' + resp.status }));
-  if (data.error || !data.enhanced_base64) throw new Error(data.error || 'no result');
-  const enh = await loadImgEl('data:image/png;base64,' + data.enhanced_base64);
+  // Upload als JPEG (veel kleiner dan PNG, scheelt veel tijd op mobiel); resultaat komt als losse foto terug, niet als base64
+  const input = draw(orig, Math.round(W0 * si), Math.round(H0 * si), 'jpeg');
+  const startJob = async () => {
+    const resp = await fetch(PROXY + '/enhance/start', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image_base64: input, media_type: 'image/jpeg', scale: 2 })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data.job_id) throw new Error(data.error || 'starten mislukt (HTTP ' + resp.status + ')');
+    return data.job_id;
+  };
+  let jobId = await startJob(), restarted = false, blips = 0;
+  const deadline = Date.now() + ENHANCE_DEADLINE_MS;
+  for (;;) {
+    if (Date.now() > deadline) throw new Error('duurde langer dan 12 minuten');
+    await new Promise(res => setTimeout(res, ENHANCE_POLL_MS));
+    let resp, st;
+    try { resp = await fetch(PROXY + '/enhance/status/' + jobId); st = await resp.json(); }
+    catch (e) { if (++blips > 20) throw new Error('geen verbinding met de server'); continue; } // even geen netwerk: gewoon opnieuw vragen
+    if (resp.status === 404 && !restarted) { restarted = true; jobId = await startJob(); continue; } // server is herstart: job opnieuw starten
+    if (resp.status >= 500 && ++blips <= 20) continue;
+    if (!resp.ok) throw new Error(st.error || 'HTTP ' + resp.status);
+    blips = 0;
+    if (onStatus) onStatus(st);
+    if (st.status === 'failed') throw new Error(st.error || 'mislukt');
+    if (st.status === 'done') break;
+  }
+  let resp;
+  for (let i = 0; i < 2; i++) { // ophalen één keer opnieuw proberen bij een haperende verbinding
+    try { resp = await fetch(PROXY + '/enhance/result/' + jobId); if (resp.ok) break; } catch (e) { if (i) throw e; }
+  }
+  if (!resp.ok || !(resp.headers.get('content-type') || '').startsWith('image/')) {
+    const data = await resp.json().catch(() => ({ error: 'HTTP ' + resp.status }));
+    throw new Error(data.error || 'no result');
+  }
+  const blobUrl = URL.createObjectURL(await resp.blob());
+  let enh;
+  try { enh = await loadImgEl(blobUrl); } finally { URL.revokeObjectURL(blobUrl); }
   const so = Math.min(1, ENHANCE_OUT_MAX / big);
   return draw(enh, Math.round(W0 * so), Math.round(H0 * so));
 }
 // Auto-Enhance: bij Start matching elke scan in de achtergrond enhancen (max ENHANCE_CONCURRENCY tegelijk)
-const ENHANCE_CONCURRENCY = 2;
+const ENHANCE_CONCURRENCY = 4;
 const enhanceQueue = [];
 let enhanceActive = 0;
 function queueAutoEnhance(r) {
   if (!r || !r.base64 || r.enhancePromise) return;
   const job = { r, b64: r.base64, type: r.mediaType, url: r.url };
-  r.enhancePromise = new Promise(resolve => { job.resolve = resolve; });
+  r.enhanceStarted = false; r.enhanceTry = 0; // eerst in de wachtrij
+  r.enhancePromise = job.promise = new Promise(resolve => { job.resolve = resolve; });
   enhanceQueue.push(job);
   runEnhanceQueue();
 }
@@ -1162,7 +1196,14 @@ function runEnhanceQueue() {
   while (enhanceActive < ENHANCE_CONCURRENCY && enhanceQueue.length) {
     const job = enhanceQueue.shift();
     enhanceActive++;
-    requestEnhance(job.b64, job.type).then(enhanced => {
+    const current = () => job.r.enhancePromise === job.promise; // oude aanvraag (bv. van voor Remove watermark) mag de status niet meer zetten
+    if (current()) job.r.enhanceStarted = true; // vanaf nu echt bezig (daarvoor in de wachtrij)
+    showAutoEnhanceStatus(cropState.ri);
+    const onStatus = st => {
+      if (!current() || !st || st.try === job.r.enhanceTry) return;
+      job.r.enhanceTry = st.try; showAutoEnhanceStatus(cropState.ri);
+    };
+    requestEnhance(job.b64, job.type, onStatus).then(enhanced => {
       const data = { enhanced_base64: enhanced };
       const r = job.r;
       // Niet meer bruikbaar als de scan intussen is bijgesneden of al handmatig ge-enhanced
@@ -1170,9 +1211,9 @@ function runEnhanceQueue() {
       r.enhancedBase64 = data.enhanced_base64;
       r.originalBase64 = job.b64; r.originalMediaType = job.type; r.originalUrl = job.url;
       return true;
-    }).catch(e => { job.r.autoEnhanceError = e.message; return false; }).then(ok => {
+    }).catch(e => { if (current()) job.r.autoEnhanceError = e.message; return false; }).then(ok => {
       enhanceActive--;
-      job.r.enhanceSettled = true;
+      if (current()) job.r.enhanceSettled = true;
       job.resolve(ok);
       showAutoEnhanceStatus(cropState.ri);
       runEnhanceQueue();
@@ -1187,7 +1228,7 @@ function showAutoEnhanceStatus(ri) {
   if (!el || ri == null || cropState.ri !== ri || !r) return;
   if (r.enhanced || r.enhancedBase64 || r.enhanceDeclined) { el.textContent = ''; return; }
   if (r.autoEnhanceError) { el.style.color = '#c62828'; el.textContent = 'Auto-Enhance mislukt: ' + r.autoEnhanceError; return; }
-  if (r.enhancePromise && !r.enhanceSettled) { el.style.color = '#888'; el.textContent = 'Auto-Enhance bezig...'; return; }
+  if (r.enhancePromise && !r.enhanceSettled) { el.style.color = '#888'; el.textContent = !r.enhanceStarted ? 'Auto-Enhance in wachtrij...' : 'Auto-Enhance bezig...' + (r.enhanceTry > 1 ? ' (poging ' + r.enhanceTry + ' van 3)' : ''); return; }
   el.textContent = '';
 }
 function syncCropEnhance(ri) {
@@ -1204,6 +1245,11 @@ function syncCropEnhance(ri) {
   }
   if (r.enhanceDeclined) return;
   if (r.enhancedBase64) { applyAutoEnhance(ri); return; }
+  // Mislukte auto-Enhance: bij openen van het bijsnijdvenster één keer vanzelf opnieuw proberen
+  if (r.autoEnhanceError && r.enhanceSettled && !r.autoEnhanceRetried) {
+    r.autoEnhanceRetried = true; r.autoEnhanceError = null; r.enhanceSettled = false; r.enhancePromise = null;
+    queueAutoEnhance(r); prioritizeEnhance(r); showAutoEnhanceStatus(ri);
+  }
   if (r.enhancePromise) {
     prioritizeEnhance(r);
     r.enhancePromise.then(ok => { if (ok) applyAutoEnhance(ri); });
